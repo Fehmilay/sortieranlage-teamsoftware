@@ -1,5 +1,5 @@
 """To-do-Liste fürs Team (bis zum nächsten Regelmeeting) – EINE Datenquelle für
-  a) den Block unten auf Seite 1 der Excel (Leistungsnachweis, ab Zeile 27, außerhalb des Druckbereichs) und
+  a) den Block unten auf Seite 1 der Excel (Leistungsnachweis, ab Zeile 37, außerhalb des Druckbereichs) und
   b) eine kleine xlsx, die als Google-Tabelle in den Drive-Ordner kommt (dort hakt das Team ab).
 
 Aufruf (im Ordner werkzeuge\\excel):
@@ -210,7 +210,7 @@ DXF_XML = {"erledigt": '<dxf><font><color rgb="FF006100"/></font><fill><patternF
 
 # ------------------------------------------------------------------ a) Excel, Seite 1
 def excel(src, bak):
-    START = 27
+    START = 37
     BREITEN = [16, 17, 95, 15, 14, 14, 60]
     shutil.copy2(src, bak)
     zin = zipfile.ZipFile(bak)
@@ -264,7 +264,7 @@ def excel(src, bak):
                 '<col width="11.4609375" customWidth="1" style="224" min="9" max="256"/>', s1)
     wb = zin.read("xl/workbook.xml").decode("utf-8")
     if "_xlnm.Print_Area" not in wb:   # Ausdruck = nur der Leistungsnachweis (ohne To-dos)
-        dn = '<definedName name="_xlnm.Print_Area" localSheetId="0">Leistungsnachweis!$A$1:$F$24</definedName>'
+        dn = '<definedName name="_xlnm.Print_Area" localSheetId="0">Leistungsnachweis!$A$1:$F$34</definedName>'
         if "<definedNames/>" in wb:
             wb = wb.replace("<definedNames/>", f"<definedNames>{dn}</definedNames>", 1)
         elif "<definedNames>" in wb:

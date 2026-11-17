@@ -1,4 +1,4 @@
-"""Blatt 2 „Leistungsnachweis (Abgabe)“ = saubere Kopie von Seite 1 (nur Zeilen 1–24, ohne To-do-Block und Hinweise)
+"""Blatt 2 „Leistungsnachweis (Abgabe)“ = saubere Kopie von Seite 1 (nur Zeilen 1–34, ohne To-do-Block und Hinweise)
 + ganz unten ein Zweizeiler: Was haben wir erreicht, wenn alle die Ziele dieser Woche schaffen (ZIEL aus todo_team.py).
 
 Aufruf (im Ordner werkzeuge\\excel):  python abgabe_blatt.py <xlsx> <backup.xlsx>
@@ -10,7 +10,7 @@ from xml.sax.saxutils import escape
 from todo_team import ZIEL
 
 NAME = "Leistungsnachweis (Abgabe)"
-LETZTE = 24          # letzte Zeile des eigentlichen Leistungsnachweises (Unterschrift Kunde)
+LETZTE = 34          # letzte Zeile des eigentlichen Leistungsnachweises (Unterschrift Kunde)
 
 
 def abgabe_xml(s1):
@@ -54,6 +54,8 @@ def main(src, bak):
         wb = re.sub(r'localSheetId="(\d+)"', lambda mm: f'localSheetId="{int(mm.group(1)) + (1 if int(mm.group(1)) >= 1 else 0)}"', wb)
         wb = wb.replace("</definedNames>", f"<definedName name=\"_xlnm.Print_Area\" localSheetId=\"1\">'{escape(NAME)}'!$A$1:$F${LETZTE + 2}</definedName></definedNames>", 1)
     neu[ziel] = blatt
+    # Druckbereich immer auf den aktuellen Umfang setzen (auch wenn das Blatt schon existiert)
+    wb = re.sub(r"(<definedName name=\"_xlnm.Print_Area\" localSheetId=\"1\">[^<]*!\$A\$1:\$F\$)\d+", lambda mm: mm.group(1) + str(LETZTE + 2), wb)
     neu["xl/workbook.xml"] = wb.encode("utf-8")
     neu["xl/_rels/workbook.xml.rels"] = rels.encode("utf-8")
     neu["[Content_Types].xml"] = ct.encode("utf-8")
