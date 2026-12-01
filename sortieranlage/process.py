@@ -84,10 +84,27 @@ class Sortierprozess:
                 self.impuls_alt = self.ein.lese("IMPULS")
                 self.impuls_kandidat = 0
                 self.t_impuls = jetzt
+                self.frei_versuche = 0                 # Freifahren: wie oft schon rückwärts gerüttelt
+                self.frei_bis = None                   # Ende des laufenden Rückwärts-Stoßes
                 self.aus.setze("BAND", True)
                 self._wechsel(FOERDERN, jetzt)
 
         elif z == FOERDERN:
+            if self.frei_bis is not None:              # Freifahren läuft: kurz rückwärts, dann wieder vorwärts
+                if jetzt >= self.frei_bis:
+                    self.aus.band_umkehren(False)
+                    self.frei_bis = None
+                    self.t_impuls = jetzt               # Band läuft wieder an – Impuls-Wächter neu starten
+                return
+            faellig = config.FREIFAHREN_AB_S + self.frei_versuche * config.FREIFAHREN_ABSTAND_S
+            if (self.frei_versuche < config.FREIFAHREN_VERSUCHE and jetzt - self.t_zustand > faellig
+                    and not self.ein.lese("LS_AUSWURF")):
+                self.frei_versuche += 1
+                log.warning("Werkstück nach %.1f s nicht an der Auswurf-Lichtschranke – Freifahren %d/%d",
+                            jetzt - self.t_zustand, self.frei_versuche, config.FREIFAHREN_VERSUCHE)
+                self.aus.band_umkehren(True)
+                self.frei_bis = jetzt + config.FREIFAHREN_RUECK_S
+                return
             wert = self.ein.lese("FARBSENSOR")
             if self.messwert is None:
                 self.messwert = wert
@@ -108,6 +125,7 @@ class Sortierprozess:
                     return self._fehler("unbekannte_farbe",
                                         "Farbe nicht erkannt (Messwert %.2f)" % self.messwert, jetzt)
                 self.farbe = farbe
+                self.ziel_s = None
                 self.impulse = 0
                 # Ein Pegelwechsel, der gerade noch entprellt wird, gehört zur Ankunft an I3 -> nicht zählen
                 self.ignoriere_flanke = self.impuls_kandidat > 0
@@ -122,8 +140,12 @@ class Sortierprozess:
 
         elif z == ZAEHLEN:
             if not config.IMPULS_UEBERWACHUNG:            # Testbetrieb ohne Impulstaster: Weg nach Zeit
-                ziel_s = config.ZEIT_BIS_VENTIL_S.get(
-                    self.farbe, config.IMPULSE_BIS_VENTIL[self.farbe] * config.IMPULS_ERSATZ_S)
+                if self.ziel_s is None:                  # einmal je Werkstück (liest ventil_zeiten.txt nach)
+                    self.ziel_s = config.zeit_bis_ventil(self.farbe)
+                    if self.ziel_s is None:
+                        self.ziel_s = config.IMPULSE_BIS_VENTIL[self.farbe] * config.IMPULS_ERSATZ_S
+                    log.info("Ventil %s nach %.1f s", self.farbe, self.ziel_s)
+                ziel_s = self.ziel_s
                 if jetzt - self.t_zustand >= ziel_s:
                     self.aus.setze("BAND", False)
                     self._wechsel(AUSSCHLEUSEN, jetzt)

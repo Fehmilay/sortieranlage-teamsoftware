@@ -63,8 +63,9 @@ class MotorHat:
         self.chip.frequenz(50)
         self.stopp()
 
-    def an(self):
-        vorwaerts = config.MOTOR_VORWAERTS
+    def an(self, umgekehrt=False):
+        """Motor an in der Richtung aus config.py; umgekehrt=True = kurz andersherum (Freifahren)."""
+        vorwaerts = config.MOTOR_VORWAERTS != umgekehrt
         self.chip.tastgrad(self.k["pwm"], config.MOTOR_GESCHWINDIGKEIT)
         self.chip.pegel(self.k["in1"], not vorwaerts)       # Waveshare-Beispiel "forward": IN1=0, IN2=1
         self.chip.pegel(self.k["in2"], vorwaerts)

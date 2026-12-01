@@ -137,7 +137,7 @@ function Code-Aufspielen {
     $bat = Join-Path $env:TEMP "sortieranlage_aufspielen.bat"
     $ziel = (Ssh-Ziel $script:Pi).Replace("%", "%%")       # %-Zeichen (IPv6-Adresse) in .bat verdoppeln
     $ssh = "ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=8 -i `"$Key`" $ziel"
-    $zeile = "tar -cf - --exclude=__pycache__ --exclude=*.pyc --exclude=*.csv --exclude=*log*.txt -C `"$quelle`" . | $ssh `"mkdir -p ~/sortieranlage && tar -xf - -C ~/sortieranlage && echo KOPIERT`""
+    $zeile = "tar -cf - --exclude=__pycache__ --exclude=*.pyc --exclude=*.csv --exclude=*log*.txt --exclude=ventil_zeiten.txt -C `"$quelle`" . | $ssh `"mkdir -p ~/sortieranlage && tar -xf - -C ~/sortieranlage && echo KOPIERT`""
     [IO.File]::WriteAllLines($bat, @("@echo off", $zeile), (New-Object Text.ASCIIEncoding))
     $r = & cmd /c $bat
     if ("$r" -match "KOPIERT") { Gut "Programm auf den Pi kopiert." } else { Schlecht "Kopieren fehlgeschlagen." "Verbindung pruefen, dann nochmal." ; return }
@@ -157,8 +157,8 @@ while ($true) {
     Write-Host ""
     Write-Host "   1  Verbindung zum Pi pruefen"
     Write-Host "   2  Simulation starten            (nichts bewegt sich - Testdaten fuers Peakboard)"
-    Write-Host "   3  ECHTBETRIEB starten           (Anlage sortiert)" -ForegroundColor Yellow
-    Write-Host "   4  ECHTBETRIEB ohne Impulstaster (Vorfuehrung: Weg nach Zeit, Fehler quittieren selbst)" -ForegroundColor Yellow
+    Write-Host "   3  SORTIEREN (Testbetrieb)       (so hat es am 01.12. funktioniert - EMPFOHLEN)" -ForegroundColor Yellow
+    Write-Host "   4  Normalbetrieb mit Impulstaster (erst wenn der Impulstaster repariert ist)" -ForegroundColor Yellow
     Write-Host "   5  Tests ausfuehren              (Selbsttest + Ersatztest, bewegt nichts)"
     Write-Host "   6  Eingaenge live ansehen        (Lichtschranken, Taster, Farbsensor - bewegt nichts)"
     Write-Host "   7  Werte live ansehen            (was das Peakboard bekommt)"
@@ -166,6 +166,7 @@ while ($true) {
     Write-Host "   9  Ersteinrichtung des Pi        (einmalig / neuer Laptop - startet PI_EINRICHTEN)"
     Write-Host "  10  ALLES AUS                     (Band, Ventile, Kompressor sofort aus)" -ForegroundColor Red
     Write-Host "  11  Pi ausschalten                (vorher 9 V ausschalten!)"
+    Write-Host "  12  Ventil-Zeiten aendern         (Klotz landet vor/hinter der Rutsche)"
     Write-Host "   0  Beenden"
     Write-Host ""
     $w = (Read-Host "  Nummer eingeben und ENTER").Trim()
@@ -173,8 +174,33 @@ while ($true) {
         "0"  { exit 0 }
         "1"  { $script:Pi = $null; if (Pi-Pruefen) { Pi-Befehl $PRUEFUNG | Out-Null }; Weiter }
         "2"  { if (Pi-Pruefen) { Lauf "SIMULATION" "python3 main.py --dauer --echtzeit" }; Weiter }
-        "3"  { if ((Pi-Pruefen) -and (Sicherheits-Check)) { Lauf "ECHTBETRIEB" "SORTIER_HARDWARE_FREIGEGEBEN=ja python3 main.py --modus hardware" }; Weiter }
-        "4"  { if ((Pi-Pruefen) -and (Sicherheits-Check)) { Lauf "ECHTBETRIEB OHNE IMPULSTASTER" "SORTIER_HARDWARE_FREIGEGEBEN=ja SORTIER_OHNE_IMPULS=ja SORTIER_AUTO_QUITTIEREN=5 python3 main.py --modus hardware" }; Weiter }
+        "3"  { if ((Pi-Pruefen) -and (Sicherheits-Check)) {
+                   Info "Band laeuft dauernd, Ventil nach Zeit (ventil_zeiten.txt), Fehler gehen nach 5 s selbst weg."
+                   Lauf "SORTIEREN (TESTBETRIEB)" "bash start_testbetrieb.sh" }; Weiter }
+        "4"  { if ((Pi-Pruefen) -and (Sicherheits-Check)) { Lauf "NORMALBETRIEB MIT IMPULSTASTER" "SORTIER_HARDWARE_FREIGEGEBEN=ja python3 main.py --modus hardware" }; Weiter }
+        "12" {
+                 if (Pi-Pruefen) {
+                     Write-Host ""; Write-Host "  Aktuelle Zeiten (Sekunden von der 2. Lichtschranke bis zum Ventil):" -ForegroundColor Cyan
+                     Pi-Befehl "grep -E '^(weiss|rot|blau)=' ~/sortieranlage/ventil_zeiten.txt" | Out-Null
+                     Info "Ventil stoesst ZU FRUEH (Klotz noch nicht da) -> Zeit GROESSER. Klotz ist schon VORBEI -> Zeit KLEINER."
+                     Info "Am besten in Schritten von 0,2 s aendern."
+                     Info "Nur ENTER = Wert bleibt. Wirkt sofort beim naechsten Klotz (kein Neustart noetig)."
+                     $neu = @{}
+                     foreach ($f in "weiss", "rot", "blau") {
+                         $e = (Read-Host "  Neue Zeit fuer $f (z. B. 3.9)").Trim().Replace(",", ".")
+                         if ($e) {
+                             $z = 0.0
+                             if ([double]::TryParse($e, [Globalization.NumberStyles]::Float, [Globalization.CultureInfo]::InvariantCulture, [ref]$z) -and $z -gt 0 -and $z -lt 30) { $neu[$f] = $z.ToString([Globalization.CultureInfo]::InvariantCulture) }
+                             else { Schlecht "'$e' ist keine gueltige Zeit (0..30 s) - $f bleibt unveraendert." }
+                         }
+                     }
+                     if ($neu.Count) {
+                         $sed = ($neu.GetEnumerator() | ForEach-Object { "-e 's/^$($_.Key)=.*/$($_.Key)=$($_.Value)/'" }) -join " "
+                         Pi-Befehl "sed -i $sed ~/sortieranlage/ventil_zeiten.txt && grep -E '^(weiss|rot|blau)=' ~/sortieranlage/ventil_zeiten.txt" | Out-Null
+                         Gut "Gespeichert."
+                     }
+                 }
+                 Weiter }
         "5"  { if (Pi-Pruefen) { Pi-Befehl "cd ~/sortieranlage && python3 selbsttest.py 2>/dev/null | tail -7; python3 hardware_ersatztest.py 2>/dev/null | tail -3" | Out-Null }; Weiter }
         "6"  { if (Pi-Pruefen) { Lauf "EINGAENGE LIVE (nur lesen)" "python3 io_monitor.py" }; Weiter }
         "7"  { if (Pi-Pruefen) { Write-Host ""; Write-Host "  WERTE FUERS PEAKBOARD - Stoppen mit Strg + C" -ForegroundColor Cyan

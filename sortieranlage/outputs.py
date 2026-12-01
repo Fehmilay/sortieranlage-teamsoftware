@@ -26,6 +26,9 @@ class SimAusgaenge:
         for n in self.zustand:
             self.setze(n, False)
 
+    def band_umkehren(self, umgekehrt):
+        log.debug("SIM BAND -> %s", "RUECKWAERTS (Freifahren)" if umgekehrt else "wieder VORWAERTS")
+
 
 class HatAusgaenge:
     """Automation HAT (Mini) für Ventile/Kompressor, Waveshare Motor Driver HAT für das Band."""
@@ -72,6 +75,15 @@ class HatAusgaenge:
                 self.setze(n, False)
             except Exception:  # beim Not-Aus nie abbrechen
                 log.exception("Abschalten von %s fehlgeschlagen", n)
+
+    def band_umkehren(self, umgekehrt):
+        """Freifahren: Band kurz andersherum (True) bzw. wieder normal vorwärts (False). Gilt auch im Dauerlauf."""
+        m = self.motoren.get("BAND")
+        if m is None:
+            return
+        m.an(umgekehrt=umgekehrt)
+        self.zustand["BAND"] = True
+        log.info("HW BAND (M1) -> %s", "RUECKWAERTS (Freifahren)" if umgekehrt else "wieder VORWAERTS")
 
     def ende(self):
         """Programmende: wirklich ALLES aus – auch die Dauerlauf-Ausgänge."""

@@ -44,10 +44,11 @@ MQTT-Postamt (Mosquitto): läuft
 | Du willst … | Taste | Was passiert |
 |---|---|---|
 | nur den Bildschirm vorführen, ohne dass sich etwas bewegt | **2** | Simulation: das Peakboard zeigt Testdaten |
-| **richtig sortieren** | **3** | Echtbetrieb – erst Sicherheitsfragen, dann **JA** eintippen |
-| sortieren, obwohl der Impulstaster spinnt | **4** | Echtbetrieb ohne Impulstaster (Weg nach Zeit, Fehler gehen nach 5 s selbst weg) |
+| **sortieren** (so hat es am 01.12. funktioniert) | **3** | erst Sicherheitsfragen, dann **JA** eintippen. Das Band läuft dauernd, das Ventil stößt nach einer eingestellten Zeit, Störungen gehen nach 5 s von selbst weg |
+| sortieren mit Impulstaster (Normalbetrieb) | **4** | erst benutzen, wenn Team Hardware den Impulstaster repariert hat |
 
-Dann einen Klotz (weiß, rot oder blau) vorne aufs Band legen. Das Band startet von selbst.
+Dann einen Klotz (weiß, rot oder blau) vorne aufs Band legen. Er wird gemessen und in seine Rutsche geschoben.
+Landet ein Klotz daneben: Menü **12** (Ventil-Zeiten ändern) – wirkt sofort beim nächsten Klotz.
 
 **STOPPEN: `Strg` + `C` drücken.** Dann geht alles aus (Band, Ventile, Kompressor).
 
@@ -59,8 +60,8 @@ Dann einen Klotz (weiß, rot oder blau) vorne aufs Band legen. Das Band startet 
 |---|---|---|
 | 1 | Verbindung zum Pi prüfen | nein |
 | 2 | Simulation starten | nein |
-| 3 | ECHTBETRIEB starten | **ja** |
-| 4 | ECHTBETRIEB ohne Impulstaster | **ja** |
+| 3 | SORTIEREN (Testbetrieb, empfohlen) | **ja** |
+| 4 | Normalbetrieb mit Impulstaster | **ja** |
 | 5 | Tests ausführen (Selbsttest + Ersatztest) | nein |
 | 6 | Eingänge live ansehen (Lichtschranken, Taster, Farbsensor) | nein |
 | 7 | Werte live ansehen (was das Peakboard bekommt) | nein |
@@ -68,6 +69,7 @@ Dann einen Klotz (weiß, rot oder blau) vorne aufs Band legen. Das Band startet 
 | 9 | Ersteinrichtung des Pi (einmalig / neuer Laptop) | nein |
 | 10 | **ALLES AUS** – Band, Ventile, Kompressor sofort aus | schaltet aus |
 | 11 | Pi ausschalten | nein |
+| 12 | Ventil-Zeiten ändern (Klotz landet daneben) | nein |
 | 0 | Beenden | – |
 
 ## Ausschalten (in dieser Reihenfolge)

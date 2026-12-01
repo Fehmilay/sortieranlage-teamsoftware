@@ -1,0 +1,5 @@
+# Zeit von der Lichtschranke Auswurf bis zum Ventil (Sekunden) - Testbetrieb ohne Impulstaster.
+# Wird im LAUFENDEN Programm vor jedem Werkstueck neu gelesen - kein Neustart noetig.
+weiss=3.9
+rot=1.7
+blau=6.0

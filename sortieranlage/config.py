@@ -112,14 +112,39 @@ HW_TAKT_S = 0.002
 # SORTIER_AUTO_QUITTIEREN=5   -> Fehler nach 5 s automatisch quittieren, Programm läuft endlos weiter.
 IMPULS_UEBERWACHUNG = os.environ.get("SORTIER_OHNE_IMPULS") != "ja"
 IMPULS_ERSATZ_S = 0.1
-# Testbetrieb ohne Impulstaster: Zeit von Lichtschranke Auswurf bis zum Ventil je Farbe (überschreibt IMPULS_ERSATZ_S).
-# 01.12.: Ventile schalteten zu früh, besonders rot und blau -> später (VORSCHLAG, an der Anlage nachstellen).
-# Anpassbar ohne Code: SORTIER_ZEIT_BIS_VENTIL="weiss=0.5,rot=2.2,blau=3.8"
-ZEIT_BIS_VENTIL_S = {"weiss": 4.0, "rot": 1.7, "blau": 6.8}   # 01.12. 16:5x: weiß + blau später, rot früher (Kubilay)
+# Testbetrieb ohne Impulstaster: Zeit von Lichtschranke Auswurf (I3) bis zum Ventil je Farbe (überschreibt IMPULS_ERSATZ_S).
+# BESTÄTIGT 01.12.2026 ~17:08 an der Anlage (Kubilay: „genau so festhalten“) – Band an Motor B, volle Geschwindigkeit,
+# Band läuft dauerhaft (SORTIER_DAUERLAUF=BAND). Ändert sich Band/Geschwindigkeit, neu einstellen.
+# Anpassbar ohne Code: SORTIER_ZEIT_BIS_VENTIL="weiss=3.9,rot=1.7,blau=6.8"
+ZEIT_BIS_VENTIL_S = {"weiss": 3.9, "rot": 1.7, "blau": 6.0}   # blau 6,8 -> 6,7 -> 6,5 -> 6,0 s (Kubilay, 01.12. ~17:20)
 for _p in os.environ.get("SORTIER_ZEIT_BIS_VENTIL", "").split(","):
     if "=" in _p:
         _f, _w = _p.split("=", 1)
         ZEIT_BIS_VENTIL_S[_f.strip()] = float(_w)
+# Im LAUFENDEN Betrieb nachstellen ohne Neustart (01.12.): Datei ventil_zeiten.txt neben config.py, Zeilen wie
+# "blau=6.5". Wird vor jedem Ausschleusen neu gelesen, wenn sie sich geändert hat; Fehler in der Datei -> Werte bleiben.
+VENTIL_ZEITEN_DATEI = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ventil_zeiten.txt")
+_vz_stand = None
+
+
+def zeit_bis_ventil(farbe):
+    """Zeit Lichtschranke Auswurf -> Ventil für diese Farbe; liest ventil_zeiten.txt nach, falls geändert."""
+    global _vz_stand
+    try:
+        stand = os.path.getmtime(VENTIL_ZEITEN_DATEI)
+        if stand != _vz_stand:
+            neu = dict(ZEIT_BIS_VENTIL_S)
+            with open(VENTIL_ZEITEN_DATEI, encoding="utf-8") as f:
+                for z in f:
+                    z = z.split("#", 1)[0].strip()
+                    if "=" in z:
+                        k, w = z.split("=", 1)
+                        neu[k.strip().lower().replace("ß", "ss")] = float(w.strip().replace(",", "."))
+            ZEIT_BIS_VENTIL_S.update(neu)
+            _vz_stand = stand
+    except (OSError, ValueError):
+        pass
+    return ZEIT_BIS_VENTIL_S.get(farbe)
 AUTO_QUITTIEREN_S = float(os.environ.get("SORTIER_AUTO_QUITTIEREN", "0") or 0)
 # SORTIER_DAUERLAUF=ja (oder z. B. "BAND")  -> Band und Kompressor bleiben während des ganzen Programms AN
 #                                              (Wunsch Kubilay 01.12.); erst beim Programmende geht alles aus.
@@ -130,7 +155,15 @@ _dl = os.environ.get("SORTIER_DAUERLAUF", "").strip()
 DAUERLAUF = ("BAND", "KOMPRESSOR") if _dl == "ja" else tuple(x.strip() for x in _dl.split(",") if x.strip())
 KOMPRESSOR_VORLAUF_S = 1.0    # Druckaufbau vor dem Ausschleusen
 VENTIL_PULS_S = 0.5           # Ventil-Öffnungszeit (wie im Original-ROBO-Pro-Programm)
-TIMEOUT_BIS_AUSWURF_S = 10.0  # Farbsensor -> Lichtschranke Auswurf
+TIMEOUT_BIS_AUSWURF_S = 16.0  # Farbsensor -> Lichtschranke Auswurf. 01.12.: Fahrzeit an der Anlage meist 8,5–9,8 s,
+#                               mit 10 s brach die Software viele Läufe zu früh ab (19 „Hänger“ bei 36 Ankünften).
+# Freifahren (01.12., Wunsch Kubilay: Band bleibt hin und wieder hängen): kommt das Werkstück nach FREIFAHREN_AB_S
+# nicht an der Auswurf-Lichtschranke an, läuft das Band FREIFAHREN_RUECK_S rückwärts und dann wieder vorwärts –
+# bis zu FREIFAHREN_VERSUCHE mal im Abstand FREIFAHREN_ABSTAND_S. Erst danach (TIMEOUT_BIS_AUSWURF_S) Fehler.
+FREIFAHREN_AB_S = 11.0
+FREIFAHREN_ABSTAND_S = 2.5
+FREIFAHREN_RUECK_S = 0.5
+FREIFAHREN_VERSUCHE = 2
 TIMEOUT_IMPULS_S = 2.0        # kein Impuls trotz laufendem Band = Band blockiert
 TIMEOUT_LEERLAUF_S = 30.0     # nach so langer Zeit ohne Werkstück: Status "bereit"
 
