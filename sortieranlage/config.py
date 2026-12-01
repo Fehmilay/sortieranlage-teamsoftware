@@ -46,9 +46,9 @@ EINGAENGE = {
     "FARBSENSOR": {"ft": "I2", "text": "Farbsensor (analog)",           "kanal": ("analog", 1)},
 }
 AUSGAENGE = {
-    "BAND":         {"ft": "M1", "text": "Förderband-Motor",    "kanal": ("motor", "A")},  # BESTÄTIGT 01.12. (v2): MA1/MA2
-    "VENTIL_WEISS": {"ft": "O5", "text": "Ventil Auswurf weiß", "kanal": ("output", 1)},  # BESTÄTIGT 01.12.: läuft
-    "VENTIL_ROT":   {"ft": "O6", "text": "Ventil Auswurf rot",  "kanal": ("output", 2)},  # BESTÄTIGT 01.12.: läuft
+    "BAND":         {"ft": "M1", "text": "Förderband-Motor",    "kanal": ("motor", "B")},  # BESTÄTIGT 01.12. 16:48 (Kubilay, Test an der Anlage): Band läuft an MB1/MB2 – NICHT an A wie in Pinbelegung v2
+    "VENTIL_WEISS": {"ft": "O5", "text": "Ventil Auswurf weiß", "kanal": ("output", 2)},  # 01.12. 16:5x: weiß/rot getauscht (Kubilay, Test an der Anlage)
+    "VENTIL_ROT":   {"ft": "O6", "text": "Ventil Auswurf rot",  "kanal": ("output", 1)},  # 01.12. 16:5x: weiß/rot getauscht (Kubilay, Test an der Anlage)
     "VENTIL_BLAU":  {"ft": "O7", "text": "Ventil Auswurf blau", "kanal": ("output", 3)},  # BESTÄTIGT 01.12.: läuft
     "KOMPRESSOR":   {"ft": "O8", "text": "Kompressor",          "kanal": ("relay", 1)},  # Relais: höherer Strom
 }
@@ -63,7 +63,7 @@ ANALOG_ALS_DIGITAL = {"IMPULS": IMPULS_SCHWELLE_V}
 MOTOR_I2C_BUS = 1
 MOTOR_I2C_ADRESSE = 0x40
 MOTOR_KANAELE = {"A": {"pwm": 0, "in1": 1, "in2": 2}, "B": {"pwm": 5, "in1": 3, "in2": 4}}
-MOTOR_VORWAERTS = False       # 24.11. an Motor B richtig; an Motor A (ab 01.12.) beim ersten Start prüfen – OFFEN
+MOTOR_VORWAERTS = False       # BESTÄTIGT 24.11. + 01.12.: an Motor B so richtig herum
 MOTOR_GESCHWINDIGKEIT = 100   # Prozent
 # Lichtschranke aktiv = unterbrochen. Pegel am HAT BESTÄTIGT (Team Hardware 20.10.): 1 = Lichtstrahl frei, 0 = unterbrochen.
 # Optional vorhanden: 0,96-Zoll-LCD des Automation HAT Mini (ST7735, SPI) – Team Hardware schlägt eine Live-Anzeige
@@ -112,7 +112,22 @@ HW_TAKT_S = 0.002
 # SORTIER_AUTO_QUITTIEREN=5   -> Fehler nach 5 s automatisch quittieren, Programm läuft endlos weiter.
 IMPULS_UEBERWACHUNG = os.environ.get("SORTIER_OHNE_IMPULS") != "ja"
 IMPULS_ERSATZ_S = 0.1
+# Testbetrieb ohne Impulstaster: Zeit von Lichtschranke Auswurf bis zum Ventil je Farbe (überschreibt IMPULS_ERSATZ_S).
+# 01.12.: Ventile schalteten zu früh, besonders rot und blau -> später (VORSCHLAG, an der Anlage nachstellen).
+# Anpassbar ohne Code: SORTIER_ZEIT_BIS_VENTIL="weiss=0.5,rot=2.2,blau=3.8"
+ZEIT_BIS_VENTIL_S = {"weiss": 4.0, "rot": 1.7, "blau": 6.8}   # 01.12. 16:5x: weiß + blau später, rot früher (Kubilay)
+for _p in os.environ.get("SORTIER_ZEIT_BIS_VENTIL", "").split(","):
+    if "=" in _p:
+        _f, _w = _p.split("=", 1)
+        ZEIT_BIS_VENTIL_S[_f.strip()] = float(_w)
 AUTO_QUITTIEREN_S = float(os.environ.get("SORTIER_AUTO_QUITTIEREN", "0") or 0)
+# SORTIER_DAUERLAUF=ja (oder z. B. "BAND")  -> Band und Kompressor bleiben während des ganzen Programms AN
+#                                              (Wunsch Kubilay 01.12.); erst beim Programmende geht alles aus.
+# SORTIER_OHNE_FARBE=reihum (oder weiss/rot/blau) -> Farbsensor ignorieren (lieferte am 01.12. dauerhaft 2,79 V):
+#                                                    Farbe reihum weiß→rot→blau bzw. immer die angegebene Farbe.
+OHNE_FARBE = os.environ.get("SORTIER_OHNE_FARBE", "").strip().lower()
+_dl = os.environ.get("SORTIER_DAUERLAUF", "").strip()
+DAUERLAUF = ("BAND", "KOMPRESSOR") if _dl == "ja" else tuple(x.strip() for x in _dl.split(",") if x.strip())
 KOMPRESSOR_VORLAUF_S = 1.0    # Druckaufbau vor dem Ausschleusen
 VENTIL_PULS_S = 0.5           # Ventil-Öffnungszeit (wie im Original-ROBO-Pro-Programm)
 TIMEOUT_BIS_AUSWURF_S = 10.0  # Farbsensor -> Lichtschranke Auswurf

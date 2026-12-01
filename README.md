@@ -42,6 +42,7 @@ Nie Passwörter in die Gruppe, ins Drive oder hier hochladen.
 
 | Ordner / Datei | Inhalt | Für wen |
 |---|---|---|
+| **`START_ANLAGE.exe`** (Ersatz: `START_ANLAGE.bat`) + [`STARTEN_FUER_DUMMIES.md`](STARTEN_FUER_DUMMIES.md) | **Ein Doppelklick startet alles:** Pi finden, prüfen, Simulation, Echtbetrieb, Eingänge ansehen, alles aus, Pi ausschalten – mit Anleitung für Einsteiger (PDF in `doku/`) | alle, Nachfolge-Teams |
 | [`DOKUMENTATION_Start_und_Reproduktion.md`](DOKUMENTATION_Start_und_Reproduktion.md) | **Anlage selbstständig starten und nachbauen** – Hardware, Verkabelung, Einrichtung, Tests, Betrieb, Fehlerbehebung | Nachfolge-Teams, alle |
 | [`README_QM.md`](README_QM.md) | Überblick für Team QM: Lieferumfang, Schnittstellen (Pin-Belegung v2), Prüfnachweise, Abnahmestand, Risiken | Team QM (über Melih) |
 | `sortieranlage/` | Das Python-Programm (Steuerung, Simulation, Selbsttest) | Claude, Dogukan |

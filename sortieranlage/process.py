@@ -95,7 +95,15 @@ class Sortierprozess:
                 self.messwert = (min if config.FARB_MESSUNG == "min" else max)(self.messwert, wert)
             self._impuls_flanke(jetzt)
             if self.ein.lese("LS_AUSWURF"):
-                farbe = farbe_aus_wert(self.messwert)
+                if config.OHNE_FARBE:                    # Testbetrieb: Farbsensor ignorieren
+                    if config.OHNE_FARBE in config.FARBEN:
+                        farbe = config.OHNE_FARBE
+                    else:
+                        farbe = config.FARBEN[(self.zyklen + self.fehler_anzahl) % len(config.FARBEN)]
+                    log.info("Testbetrieb ohne Farbsensor: Farbe %s vorgegeben (Sensor zeigte %.2f)",
+                             farbe, self.messwert)
+                else:
+                    farbe = farbe_aus_wert(self.messwert)
                 if farbe is None:
                     return self._fehler("unbekannte_farbe",
                                         "Farbe nicht erkannt (Messwert %.2f)" % self.messwert, jetzt)
@@ -114,7 +122,9 @@ class Sortierprozess:
 
         elif z == ZAEHLEN:
             if not config.IMPULS_UEBERWACHUNG:            # Testbetrieb ohne Impulstaster: Weg nach Zeit
-                if (jetzt - self.t_zustand) / config.IMPULS_ERSATZ_S >= config.IMPULSE_BIS_VENTIL[self.farbe]:
+                ziel_s = config.ZEIT_BIS_VENTIL_S.get(
+                    self.farbe, config.IMPULSE_BIS_VENTIL[self.farbe] * config.IMPULS_ERSATZ_S)
+                if jetzt - self.t_zustand >= ziel_s:
                     self.aus.setze("BAND", False)
                     self._wechsel(AUSSCHLEUSEN, jetzt)
                 return

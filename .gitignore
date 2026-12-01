@@ -10,3 +10,7 @@ __pycache__/
 # Sicherungen der Excel bleiben nur auf dem Laptop
 sicherungen/
 upload_*/
+
+laptop/pi_adresse.txt
+log.txt
+*_log.txt

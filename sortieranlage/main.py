@@ -116,7 +116,7 @@ def lauf(a):
     except KeyboardInterrupt:
         pass
     finally:
-        aus.alle_aus()
+        getattr(aus, "ende", aus.alle_aus)()   # Programmende: alles aus (auch Dauerlauf-Ausgänge)
         prozess.melde("status", dict(prozess.snapshot(), zustand="AUS"))
         pub.trennen()
     return prozess, anlage, pub

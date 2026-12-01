@@ -38,6 +38,7 @@ class HatAusgaenge:
         if probleme:
             raise RuntimeError("I/O-Zuordnung fehlerhaft: " + "; ".join(probleme))
         self.zustand = {n: False for n in config.AUSGAENGE}
+        self.dauerlauf = set(config.DAUERLAUF)       # Testbetrieb: diese Ausgänge bleiben immer AN
         self.hat, self.motoren = None, {}
         for name, e in config.AUSGAENGE.items():
             art, nr = e["kanal"]
@@ -48,8 +49,12 @@ class HatAusgaenge:
                 from hat_mini import lade_hat   # Pimoroni-Bibliothek oder eingebauter Treiber
                 self.hat = lade_hat()
         self.alle_aus()
+        if self.dauerlauf:
+            log.warning("Testbetrieb DAUERLAUF: %s bleiben AN, bis das Programm endet", ", ".join(sorted(self.dauerlauf)))
 
     def setze(self, name, an):
+        if name in self.dauerlauf:
+            an = True
         art, nr = config.AUSGAENGE[name]["kanal"]
         if art == "motor":
             m = self.motoren[name]
@@ -67,3 +72,8 @@ class HatAusgaenge:
                 self.setze(n, False)
             except Exception:  # beim Not-Aus nie abbrechen
                 log.exception("Abschalten von %s fehlgeschlagen", n)
+
+    def ende(self):
+        """Programmende: wirklich ALLES aus – auch die Dauerlauf-Ausgänge."""
+        self.dauerlauf = set()
+        self.alle_aus()

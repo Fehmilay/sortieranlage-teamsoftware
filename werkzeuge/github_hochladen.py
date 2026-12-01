@@ -8,7 +8,7 @@ import base64, fnmatch, json, os, subprocess, sys, tempfile, time
 
 REPO = "Fehmilay/sortieranlage-teamsoftware"
 WURZEL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-AUSSCHLUSS = [".env", "*.env", "__pycache__", "*.pyc", "~$*", ".git", ".claude", "sicherungen", "upload_*"]
+AUSSCHLUSS = [".env", "*.env", "__pycache__", "*.pyc", "~$*", ".git", ".claude", "sicherungen", "upload_*", "pi_adresse.txt", "log.txt", "*_log.txt"]
 
 
 def gh(pfad, daten=None, methode=None):

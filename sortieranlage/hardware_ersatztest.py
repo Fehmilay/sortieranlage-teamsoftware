@@ -150,7 +150,11 @@ def main():
                f"Band an: PWM 100 %, Richtung laut config (MOTOR_VORWAERTS={v})")
         aus.setze("KOMPRESSOR", True)
         aus.setze("VENTIL_ROT", True)
-        pruefe(hat.relay.one.an and hat.output.two.an and not hat.output.one.an, "Kompressor = Relais 1, Ventil rot = Ausgang 2")
+        nr_rot = config.AUSGAENGE["VENTIL_ROT"]["kanal"][1]                 # Kanal laut config (01.12.: weiß/rot getauscht)
+        k_rot = getattr(hat.output, {1: "one", 2: "two", 3: "three"}[nr_rot])
+        andere = [getattr(hat.output, n) for i, n in ((1, "one"), (2, "two"), (3, "three")) if i != nr_rot]
+        pruefe(hat.relay.one.an and k_rot.an and not any(k.an for k in andere),
+               f"Kompressor = Relais 1, Ventil rot = Ausgang {nr_rot} (laut config)")
         aus.alle_aus()
         pruefe(pwm_aus(i2c, mk["pwm"]) == 0 and not hat.relay.one.an and not hat.output.two.an, "Alles aus schaltet Motor, Relais und Ausgänge ab")
     finally:
