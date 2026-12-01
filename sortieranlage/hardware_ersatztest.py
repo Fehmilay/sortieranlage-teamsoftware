@@ -114,9 +114,16 @@ def main():
     hat = attrappe_automationhat()
     from inputs import HatEingaenge
     ein = HatEingaenge()
-    pruefe(ein.lese("LS_FARBE") is False, "Lichtschranke: Pegel 1 = frei (LS_INVERTIERT) -> nicht unterbrochen")
-    hat.input.one.wert = 0
-    pruefe(ein.lese("LS_FARBE") is True, "Lichtschranke: Pegel 0 -> unterbrochen")
+    hat.input.two.wert = 1
+    pruefe(ein.lese("LS_FARBE") is False, "Lichtschranke Farbe (IN2): Pegel 1 = frei (LS_INVERTIERT) -> nicht unterbrochen")
+    hat.input.two.wert = 0
+    pruefe(ein.lese("LS_FARBE") is True, "Lichtschranke Farbe (IN2): Pegel 0 -> unterbrochen")
+    hat.input.three.wert = 0
+    pruefe(ein.lese("LS_AUSWURF") is True, "Lichtschranke Auswurf (IN3): Pegel 0 -> unterbrochen")
+    hat.analog.two.wert = 0.3
+    pruefe(ein.lese("IMPULS") is False, "Impulstaster (A2): 0,3 V -> kein Impuls")
+    hat.analog.two.wert = 4.8
+    pruefe(ein.lese("IMPULS") is True, "Impulstaster (A2): 4,8 V > 4,0 V -> Impuls")
     erwartet = 4.5 / config.ANALOG_MAX_V
     pruefe(abs(ein.lese("FARBSENSOR") - erwartet) < 1e-9, f"Farbsensor 4,5 V / ANALOG_MAX_V {config.ANALOG_MAX_V:g} V -> {erwartet:.2f}")
 
@@ -134,15 +141,18 @@ def main():
     try:
         aus = HatAusgaenge()
         pruefe(i2c.reg.get(0xFE) == 121, "PCA9685 auf 50 Hz eingestellt (Teiler 121)")
-        pruefe(pwm_aus(i2c, 0) == 0, "Motor beim Start aus")
+        mk = config.MOTOR_KANAELE[config.AUSGAENGE["BAND"]["kanal"][1]]   # Kanäle des Band-Motors laut config
+        v = config.MOTOR_VORWAERTS
+        pruefe(pwm_aus(i2c, mk["pwm"]) == 0, "Motor beim Start aus")
         aus.setze("BAND", True)
-        pruefe(pwm_aus(i2c, 0) == 4095 and pwm_aus(i2c, 1) == 0 and pwm_aus(i2c, 2) == 4095,
-               "Band an: PWM 100 %, IN1 = 0, IN2 = 1 (Waveshare 'forward')")
+        pruefe(pwm_aus(i2c, mk["pwm"]) == 4095 and pwm_aus(i2c, mk["in1"]) == (0 if v else 4095)
+               and pwm_aus(i2c, mk["in2"]) == (4095 if v else 0),
+               f"Band an: PWM 100 %, Richtung laut config (MOTOR_VORWAERTS={v})")
         aus.setze("KOMPRESSOR", True)
         aus.setze("VENTIL_ROT", True)
         pruefe(hat.relay.one.an and hat.output.two.an and not hat.output.one.an, "Kompressor = Relais 1, Ventil rot = Ausgang 2")
         aus.alle_aus()
-        pruefe(pwm_aus(i2c, 0) == 0 and not hat.relay.one.an and not hat.output.two.an, "Alles aus schaltet Motor, Relais und Ausgänge ab")
+        pruefe(pwm_aus(i2c, mk["pwm"]) == 0 and not hat.relay.one.an and not hat.output.two.an, "Alles aus schaltet Motor, Relais und Ausgänge ab")
     finally:
         config.HARDWARE_FREIGEGEBEN = False
 

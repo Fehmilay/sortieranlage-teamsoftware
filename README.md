@@ -42,6 +42,8 @@ Nie Passwörter in die Gruppe, ins Drive oder hier hochladen.
 
 | Ordner / Datei | Inhalt | Für wen |
 |---|---|---|
+| [`DOKUMENTATION_Start_und_Reproduktion.md`](DOKUMENTATION_Start_und_Reproduktion.md) | **Anlage selbstständig starten und nachbauen** – Hardware, Verkabelung, Einrichtung, Tests, Betrieb, Fehlerbehebung | Nachfolge-Teams, alle |
+| [`README_QM.md`](README_QM.md) | Überblick für Team QM: Lieferumfang, Schnittstellen (Pin-Belegung v2), Prüfnachweise, Abnahmestand, Risiken | Team QM (über Melih) |
 | `sortieranlage/` | Das Python-Programm (Steuerung, Simulation, Selbsttest) | Claude, Dogukan |
 | `PI_EINRICHTEN.bat` | **Ein Doppelklick** spielt das Programm auf den Pi und richtet ihn ein (ohne Internet) | Dogukan (Karte P6-3) |
 | `piverbindungtest1.bat`, `piverbindungtest2.bat` | Tests: Ist der Pi erreichbar? Läuft das Postamt (MQTT)? | Dogukan |

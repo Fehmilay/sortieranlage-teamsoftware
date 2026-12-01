@@ -15,13 +15,23 @@ import config
 I2C_SLAVE = 0x0703
 
 
+_HAT = None
+
+
 def lade_hat():
-    """Pimoroni-Bibliothek, falls installiert – sonst der eingebaute Treiber."""
-    try:
-        import automationhat
-        return automationhat
-    except ImportError:
-        return HatMini()
+    """Pimoroni-Bibliothek, falls installiert – sonst der eingebaute Treiber.
+
+    Liefert innerhalb eines Programms immer DASSELBE Objekt: Eingänge (inputs.py) und Ausgänge (outputs.py)
+    teilen sich den HAT, sonst meldet gpiozero beim zweiten Zugriff „GPIO26 is already in use“ (24.11.2026).
+    """
+    global _HAT
+    if _HAT is None:
+        try:
+            import automationhat
+            _HAT = automationhat
+        except ImportError:
+            _HAT = HatMini()
+    return _HAT
 
 
 class I2C:

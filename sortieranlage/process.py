@@ -107,12 +107,17 @@ class Sortierprozess:
                 self.aus.setze("KOMPRESSOR", True)   # Druckaufbau während der Restfahrt
                 self.t_kompressor = jetzt
                 self._wechsel(ZAEHLEN, jetzt)
-            elif jetzt - self.t_impuls > config.TIMEOUT_IMPULS_S:
+            elif config.IMPULS_UEBERWACHUNG and jetzt - self.t_impuls > config.TIMEOUT_IMPULS_S:
                 self._fehler("band_blockiert", "Kein Impuls am Taster C1 trotz laufendem Band", jetzt)
             elif jetzt - self.t_zustand > config.TIMEOUT_BIS_AUSWURF_S:
                 self._fehler("timeout_auswurf", "Lichtschranke Auswurf nicht erreicht", jetzt)
 
         elif z == ZAEHLEN:
+            if not config.IMPULS_UEBERWACHUNG:            # Testbetrieb ohne Impulstaster: Weg nach Zeit
+                if (jetzt - self.t_zustand) / config.IMPULS_ERSATZ_S >= config.IMPULSE_BIS_VENTIL[self.farbe]:
+                    self.aus.setze("BAND", False)
+                    self._wechsel(AUSSCHLEUSEN, jetzt)
+                return
             if self._impuls_flanke(jetzt):
                 if self.ignoriere_flanke:
                     self.ignoriere_flanke = False

@@ -13,6 +13,10 @@ MODUS = os.environ.get("SORTIER_MODUS", "sim")
 # Sperre für Aktorik: erst auf True setzen, wenn I/O-Liste und Verdrahtung vom
 # Hardware-Team bestätigt und die Kanäle unten eingetragen sind (CLAUDE.md-Regel).
 HARDWARE_FREIGEGEBEN = False
+# Einmalige Freigabe für einen Live-Lauf, ohne diese Datei zu ändern: SORTIER_HARDWARE_FREIGEGEBEN=ja python3 main.py --modus hardware
+# (24.11.2026: erster Live-Lauf auf ausdrücklichen Wunsch von Kubilay; Standard bleibt gesperrt.)
+if os.environ.get("SORTIER_HARDWARE_FREIGEGEBEN") == "ja":
+    HARDWARE_FREIGEGEBEN = True
 
 # --- Hardware (laut Bestellliste 15.10.2026) -------------------------------------
 # Pimoroni Automation HAT MINI: 3 digitale Eingänge, 3 Analogeingänge (0–24 V), 3 Schaltausgänge
@@ -31,27 +35,35 @@ ANALOG_EINGANG_MAX_V = 25.85  # Messbereich der Analogeingänge (Spannungsteiler
 # deckt sich mit unserem Vorschlag vom 15.10.; das Hardware-Team
 # bestätigt oder ändert ihn beim Anschließen; Kontrolle am Testtag mit io_monitor.py (Aufgabe T1).
 # Mögliche Werte: ("input", 1..3), ("analog", 1..3), ("output", 1..3), ("relay", 1 bzw. 1..3), ("motor", "A")
+# NEU 01.12.2026 – BESTÄTIGT durch Team Hardware nach Neuverkabelung (quellen/GPIO-Schnittstellenuebersicht_v2_TeamHardware_2026-12-01.pdf):
+#   IN1 wird NICHT mehr benutzt. Lichtschranke Farbsensor = IN2 (GPIO 20), Lichtschranke Auswurf = IN3 (GPIO 21),
+#   Impulstaster = ANALOG A2 (Schwelle > 4,0 V = Impuls), Farbsensor = A1, Band = Motor A (MA1/MA2).
+#   Ventile OUT1–3 + Kompressor-Relais unverändert; alle 3 Ventile laufen (Kubilay, 01.12.).
 EINGAENGE = {
-    "LS_FARBE":   {"ft": "I1", "text": "Fototransistor vor Farbsensor", "kanal": ("input", 1)},
-    "LS_AUSWURF": {"ft": "I3", "text": "Fototransistor Auswurf",        "kanal": ("input", 2)},
-    "IMPULS":     {"ft": "C1", "text": "Impulstaster Förderweg",        "kanal": ("input", 3)},
+    "LS_FARBE":   {"ft": "I1", "text": "Lichtschranke vor Farbsensor",  "kanal": ("input", 2)},
+    "LS_AUSWURF": {"ft": "I3", "text": "Lichtschranke Auswurf",         "kanal": ("input", 3)},
+    "IMPULS":     {"ft": "C1", "text": "Impulstaster Förderband",       "kanal": ("analog", 2)},  # analog, siehe IMPULS_SCHWELLE_V
     "FARBSENSOR": {"ft": "I2", "text": "Farbsensor (analog)",           "kanal": ("analog", 1)},
 }
 AUSGAENGE = {
-    "BAND":         {"ft": "M1", "text": "Förderband-Motor",    "kanal": ("motor", "A")},
-    "VENTIL_WEISS": {"ft": "O5", "text": "Ventil Auswurf weiß", "kanal": ("output", 1)},
-    "VENTIL_ROT":   {"ft": "O6", "text": "Ventil Auswurf rot",  "kanal": ("output", 2)},
-    "VENTIL_BLAU":  {"ft": "O7", "text": "Ventil Auswurf blau", "kanal": ("output", 3)},
+    "BAND":         {"ft": "M1", "text": "Förderband-Motor",    "kanal": ("motor", "A")},  # BESTÄTIGT 01.12. (v2): MA1/MA2
+    "VENTIL_WEISS": {"ft": "O5", "text": "Ventil Auswurf weiß", "kanal": ("output", 1)},  # BESTÄTIGT 01.12.: läuft
+    "VENTIL_ROT":   {"ft": "O6", "text": "Ventil Auswurf rot",  "kanal": ("output", 2)},  # BESTÄTIGT 01.12.: läuft
+    "VENTIL_BLAU":  {"ft": "O7", "text": "Ventil Auswurf blau", "kanal": ("output", 3)},  # BESTÄTIGT 01.12.: läuft
     "KOMPRESSOR":   {"ft": "O8", "text": "Kompressor",          "kanal": ("relay", 1)},  # Relais: höherer Strom
 }
+# Digitale Signale, die an einem ANALOG-Eingang hängen: Spannung über der Schwelle = 1 (BESTÄTIGT Team Hardware 01.12.).
+IMPULS_SCHWELLE_V = 4.0
+ANALOG_ALS_DIGITAL = {"IMPULS": IMPULS_SCHWELLE_V}
 
-# Waveshare Motor Driver HAT (PCA9685 + TB6612FNG). Kanäle BESTÄTIGT (Team Hardware 20.10.: Motor an MA1/MA2,
-# PWMA Ch 0, AIN1 Ch 1, AIN2 Ch 2),
-# Drehrichtung und Geschwindigkeit OFFEN (am Testtag prüfen, Aufgabe T5).
+# Waveshare Motor Driver HAT (PCA9685 + TB6612FNG). 17./24.11. lief das Band an Motor B; nach der Neuverkabelung
+# (v2, 01.12.) hängt es laut Team Hardware an MA1/MA2 = Motor A (PWMA Kanal 0, AIN1 Kanal 1, AIN2 Kanal 2).
+# Drehrichtung: am 24.11. an Motor B musste MOTOR_VORWAERTS = False sein. Nach dem Umklemmen OFFEN – beim ersten
+# Start prüfen; läuft das Band falsch herum, hier auf True stellen (oder MA1/MA2 tauschen). Geschwindigkeit OFFEN (T5).
 MOTOR_I2C_BUS = 1
 MOTOR_I2C_ADRESSE = 0x40
 MOTOR_KANAELE = {"A": {"pwm": 0, "in1": 1, "in2": 2}, "B": {"pwm": 5, "in1": 3, "in2": 4}}
-MOTOR_VORWAERTS = True        # falls das Band falsch herum läuft: False
+MOTOR_VORWAERTS = False       # 24.11. an Motor B richtig; an Motor A (ab 01.12.) beim ersten Start prüfen – OFFEN
 MOTOR_GESCHWINDIGKEIT = 100   # Prozent
 # Lichtschranke aktiv = unterbrochen. Pegel am HAT BESTÄTIGT (Team Hardware 20.10.): 1 = Lichtstrahl frei, 0 = unterbrochen.
 # Optional vorhanden: 0,96-Zoll-LCD des Automation HAT Mini (ST7735, SPI) – Team Hardware schlägt eine Live-Anzeige
@@ -59,15 +71,15 @@ MOTOR_GESCHWINDIGKEIT = 100   # Prozent
 LS_INVERTIERT = True
 
 # --- Farberkennung -------------------------------------------------------------
-# Startwerte aus dem Original-ROBO-Pro-Programm „Farbsortierer“ (Moodle: Sorting_Line.rpp, 15.10.2026):
-# kleinster Wert der Durchfahrt; weiß < 1160 <= rot < 1500 <= blau (TXT-Rohwert, vermutlich Millivolt).
-# Hier normiert: Messwert = Spannung / ANALOG_MAX_V (10 V) -> Grenzen 0,116 und 0,150.
-# VORSCHLAG – am Testtag mit dem Eingangs-Monitor prüfen (Aufgabe T3).
+# BESTÄTIGT 01.12.2026 (Hardware-Test Team Hardware, A1): weiß ≈ 1,00 V, rot ≈ 1,95 V, blau ≈ 2,55 V;
+# empfohlene Grenzen für den kleinsten Wert der Durchfahrt: 1,48 V (weiß/rot) und 2,25 V (rot/blau).
+# Normiert: Messwert = Spannung / ANALOG_MAX_V (10 V) -> Grenzen 0,148 und 0,225.
+# (Vorher Startwerte aus dem ROBO-Pro-Original: 0,116 / 0,150.)
 # Messwert außerhalb aller Bereiche = keine Farbe erkannt -> Fehler "unbekannte_farbe".
 FARB_BEREICHE = {
-    "weiss": (0.000, 0.116),
-    "rot":   (0.116, 0.150),
-    "blau":  (0.150, 0.950),
+    "weiss": (0.000, 0.148),
+    "rot":   (0.148, 0.225),
+    "blau":  (0.225, 0.950),
 }
 # Messrichtung: "min" = kleinster Wert der Durchfahrt zählt (so macht es auch das Original-Programm).
 FARB_MESSUNG = "min"
@@ -87,7 +99,20 @@ IMPULS_STABIL_ABTASTUNGEN = 2
 IMPULS_ZAEHLT = "beide"
 
 # --- Zeiten / Timeouts (VORSCHLAG) ----------------------------------------------
-TAKT_S = 0.01                 # Abtastzeit der Hauptschleife
+TAKT_S = 0.01                 # Abtastzeit der Hauptschleife (Simulation)
+# An der echten Anlage kürzer: der Impulstaster hängt am Analogeingang (jede Messung ~2 ms über I2C), Team Hardware
+# rät, die Schleife nicht unnötig zu bremsen, damit keine Zahnrad-Impulse verloren gehen (01.12.2026).
+HW_TAKT_S = 0.002
+
+# --- Testbetrieb an der Anlage (01.12.2026, Wunsch Kubilay: „laufen lassen, nicht stoppen“) ---------------
+# SORTIER_OHNE_IMPULS=ja      -> Impulstaster wird ignoriert (er lieferte am 01.12. dauerhaft 9,17 V):
+#                                kein Fehler „band_blockiert“, Weg bis zum Ventil nach ZEIT statt nach Impulsen
+#                                (IMPULS_ERSATZ_S je Impuls – VORSCHLAG/OFFEN, Auswurfstelle kann daneben liegen).
+#                                Sicherheit bleibt: TIMEOUT_BIS_AUSWURF_S stoppt das Band, wenn I3 nie erreicht wird.
+# SORTIER_AUTO_QUITTIEREN=5   -> Fehler nach 5 s automatisch quittieren, Programm läuft endlos weiter.
+IMPULS_UEBERWACHUNG = os.environ.get("SORTIER_OHNE_IMPULS") != "ja"
+IMPULS_ERSATZ_S = 0.1
+AUTO_QUITTIEREN_S = float(os.environ.get("SORTIER_AUTO_QUITTIEREN", "0") or 0)
 KOMPRESSOR_VORLAUF_S = 1.0    # Druckaufbau vor dem Ausschleusen
 VENTIL_PULS_S = 0.5           # Ventil-Öffnungszeit (wie im Original-ROBO-Pro-Programm)
 TIMEOUT_BIS_AUSWURF_S = 10.0  # Farbsensor -> Lichtschranke Auswurf

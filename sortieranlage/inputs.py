@@ -31,6 +31,8 @@ class HatEingaenge:
     def lese(self, name):
         art, k = self._kanal(name)
         if art == "analog":
+            if name in config.ANALOG_ALS_DIGITAL:           # z. B. Impulstaster an A2: > 4,0 V = betätigt
+                return k.read() > config.ANALOG_ALS_DIGITAL[name]
             return min(1.0, max(0.0, k.read() / config.ANALOG_MAX_V))
         wert = bool(k.read())
         if name.startswith("LS_") and config.LS_INVERTIERT:

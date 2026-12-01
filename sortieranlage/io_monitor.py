@@ -40,6 +40,8 @@ def main():
     p.add_argument("--csv", help="Messwerte zusätzlich in diese CSV-Datei schreiben")
     p.add_argument("--dauer", type=float, default=0, help="nach so vielen Sekunden beenden (0 = endlos)")
     p.add_argument("--takt", type=float, default=0.005, help="Abtastzeit in s (Standard 5 ms)")
+    p.add_argument("--relais-an", action="store_true",
+                   help="Relais (Kompressor O8) während der Messung AN lassen – nur auf ausdrücklichen Wunsch; am Ende AUS")
     a = p.parse_args()
 
     if a.demo:
@@ -65,7 +67,14 @@ def main():
         schreiber = csv.writer(datei, delimiter=";")
         schreiber.writerow(["zeit_s"] + list(dig) + list(ana))
 
-    print("Eingangs-Monitor – schaltet nichts. Strg+C beendet. (IN = digital 0/1, A = Spannung in V)")
+    relais = None
+    if a.relais_an and not a.demo:
+        relais = hat.relay.one
+        relais.on()
+        print("ACHTUNG: Relais (Kompressor) ist AN, solange die Messung läuft.")
+    else:
+        print("Eingangs-Monitor – schaltet nichts.", end=" ")
+    print("Strg+C beendet. (IN = digital 0/1, A = Spannung in V)")
     t0 = t_anzeige = time.monotonic()
     try:
         while not a.dauer or time.monotonic() - t0 < a.dauer:
@@ -86,11 +95,16 @@ def main():
                 print("\r" + zeile, end="", flush=True)
                 if schreiber:
                     schreiber.writerow([f"{jetzt - t0:.2f}"] + list(werte_d.values()) + [f"{w:.3f}" for w in werte_a.values()])
+                    datei.flush()   # bei Stromausfall bleiben die bisherigen Messwerte erhalten
                 flanken = {n: 0 for n in dig}
                 t_anzeige = jetzt
             time.sleep(a.takt)
     except KeyboardInterrupt:
         pass
+    finally:
+        if relais is not None:
+            relais.off()
+            print("\nRelais (Kompressor) AUS.")
     print("\nMin/Max der Analogeingänge:", {n: (round(mini[n], 2), round(maxi[n], 2)) for n in ana})
     if schreiber:
         datei.close()

@@ -100,13 +100,17 @@ def lauf(a):
                           and prozess.zustand == "BEREIT")
                 if fertig and a.dauer:
                     anlage.warteschlange.append(rng.choice(config.FARBEN))
-                elif fertig or jetzt > 600:
+                elif fertig or (jetzt > 600 and not a.dauer):   # Dauerbetrieb (--dauer) läuft ohne Zeitgrenze
                     break
                 if a.echtzeit:
                     time.sleep(config.TAKT_S)
             else:
                 jetzt = time.monotonic()
-                time.sleep(config.TAKT_S)
+                time.sleep(config.HW_TAKT_S)
+                if (config.AUTO_QUITTIEREN_S > 0 and prozess.zustand == "FEHLER"
+                        and jetzt - prozess.t_zustand > config.AUTO_QUITTIEREN_S):
+                    log.info("Testbetrieb: Fehler automatisch quittiert")
+                    prozess.quittieren(jetzt)
             prozess.schritt(jetzt)
             pub.am_leben_halten()
     except KeyboardInterrupt:

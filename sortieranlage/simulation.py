@@ -14,7 +14,7 @@ POS_LS_AUSWURF = 8      # Lichtschranke vor dem ersten Auswurf
 SCHRITT_S = 0.15        # Zeit je Impuls bei laufendem Band (simuliert)
 
 # normierte Messwerte je Farbe (liegen mittig in config.FARB_BEREICHE; Rauschen ± RAUSCHEN)
-FARBWERT = {"weiss": 0.09, "rot": 0.133, "blau": 0.20}
+FARBWERT = {"weiss": 0.100, "rot": 0.195, "blau": 0.255}   # gemessen 01.12.: 1,00 / 1,95 / 2,55 V
 RAUSCHEN = 0.008
 
 
