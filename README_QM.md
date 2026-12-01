@@ -12,7 +12,8 @@ Nachweise liegen. Status-Kennzeichnung überall: **BESTÄTIGT** (belegt/gemessen
 
 | Ergebnis | Datei / Ort | Status |
 |---|---|---|
-| Steuerungsprogramm (Python, nur Standardbibliothek) | `sortieranlage/` | BESTÄTIGT in Simulation, an der Anlage im Test |
+| Steuerungsprogramm (Python, nur Standardbibliothek) | `sortieranlage/` | BESTÄTIGT in Simulation; an der Anlage sortiert im Testbetrieb (01.12.2026) |
+| Startprogramm für alle (ein Doppelklick) + Einsteiger-Anleitung | `START_ANLAGE.exe`, `STARTEN_FUER_DUMMIES.md` | neu 01.12.2026 |
 | Einrichtung des Raspberry Pi per Doppelklick (offline) | `PI_EINRICHTEN.bat` + `pi/` | BESTÄTIGT (03.11.2026, „EINRICHTUNG OK“) |
 | MQTT-Schnittstelle zur Peakboard Box | `peakboard/MQTT_Schnittstelle.md` | BESTÄTIGT (Broker mit Anmeldung) |
 | Peakboard-Board | `peakboard/Sortieranlage_Board.pbmx` | BESTÄTIGT mit Testdaten, echte Werte OFFEN |
@@ -56,18 +57,21 @@ Quelle: Team Hardware, `quellen/GPIO-Schnittstellenuebersicht_v2_TeamHardware_20
 | Lichtschranke Auswurf | I3 | IN3 | GPIO 21 | 1 = frei, 0 = Werkstück |
 | Impulstaster Förderband | C1 | **A2 (analog)** | I2C 0x48 | > 4,0 V = Impuls, entprellt, beide Flanken |
 | Farbsensor | I2 | A1 (analog) | I2C 0x48 | kleinster Wert der Durchfahrt: < 1,48 V weiß · < 2,25 V rot · sonst blau |
-| Förderband | M1 | Motor A (MA1/MA2) | I2C 0x40 | PWM Kanal 0, Richtung Kanal 1/2 |
-| Ventil weiß / rot / blau | O5 / O6 / O7 | OUT1 / OUT2 / OUT3 | GPIO 5 / 12 / 6 | Stoß 0,5 s |
+| Förderband | M1 | **Motor B (MB1/MB2)** – nicht A wie in v2 | I2C 0x40 | PWM Kanal 5, Richtung Kanal 3/4 |
+| Ventil weiß | O5 | **OUT2** (weiß/rot gegenüber v2 getauscht) | GPIO 12 | Stoß 0,5 s |
+| Ventil rot | O6 | **OUT1** | GPIO 5 | Stoß 0,5 s |
+| Ventil blau | O7 | OUT3 | GPIO 6 | Stoß 0,5 s |
 | Kompressor | O8 | Relais | GPIO 16 | an ab Lichtschranke Auswurf, mind. 1 s vor dem Ventil |
 
-IN1 wird nicht mehr benutzt. **Gegenüber der Schnittstellenmatrix vom 03.11. geändert:** S05 (jetzt IN2/GPIO 20), S08 (jetzt
+Band (Motor B) und Ventile weiß/rot wurden beim ersten Sortierbetrieb am 01.12.2026 an der Anlage ermittelt und weichen von der
+v2-Übersicht ab – Team Hardware ist zu informieren. IN1 wird nicht mehr benutzt. **Gegenüber der Schnittstellenmatrix vom 03.11. geändert:** S05 (jetzt IN2/GPIO 20), S08 (jetzt
 analog A2 statt GPIO 21), S09 (jetzt IN3/GPIO 21), S07 (Grenzen jetzt 1,48 V / 2,25 V statt 0,116 / 0,150 normiert).
 → Bitte in der Matrix-Version von Team QM nachziehen.
 
 ## 4. Netz und Datenvertrag (MQTT)
 
-- Anlagennetz: TP-Link-WLAN „TP-Link_25F4“, **seit 24.11.2026 Netz 192.168.0.0/24** (vorher 192.168.1.0/24). Adressen per DHCP –
-  aktuelle IP des Pi und der Peakboard Box **OFFEN**, vor Ort mit `piverbindungtest1.bat` ermitteln.
+- Anlagennetz: TP-Link-WLAN „TP-Link_25F4“, je nach Router 192.168.0.0/24 oder 192.168.1.0/24 (am 01.12.2026: Pi 192.168.1.180).
+  Adressen per DHCP – `START_ANLAGE.exe` bzw. `piverbindungtest1.bat` findet den Pi selbst; IP der Peakboard Box vor Ort prüfen.
 - Broker: Mosquitto auf dem Pi, Port 1883, `allow_anonymous false` (Benutzer/Passwort von Prof. Kampker, nicht in den Unterlagen).
 - Format A (für Peakboard, Text, retain): `sortieranlage/wert/zustand`, `zyklen`, `farbe_letzte`, `anzahl_weiss`, `anzahl_rot`,
   `anzahl_blau`, `fehler_aktiv`, `fehler_text`, `fehler_anzahl`, `modus`.
@@ -85,14 +89,15 @@ analog A2 statt GPIO 21), S09 (jetzt IN3/GPIO 21), S07 (Grenzen jetzt 1,48 V / 2
 | Eingangstests an der Anlage | `io_monitor.py --csv …`, Messdateien in `pi_berichte/messungen_*` | 03.11., 10.11., 17.11., 24.11. – Sensoren erst nach Neuverkabelung (v2) gültig, **Wiederholung OFFEN** |
 | Ausgänge einzeln | `ausgaenge_test.py`, `motor_test.py` | Kompressor, Band BESTÄTIGT; alle 3 Ventile BESTÄTIGT 01.12.2026 |
 | Erster Live-Lauf (Hardware-Modus) | `main.py --modus hardware` | 24.11.2026: Band, Kompressor, Farbmessung, MQTT liefen; Fehlererkennung schaltete sicher ab (Sensoren damals noch fehlerhaft) |
-| Sortierlauf mit 3 Farben | Abnahmeszenario | **OFFEN** – geplant Di 08.12.2026 |
+| Sortierbetrieb mit 3 Farben (Testbetrieb) | `start_testbetrieb.sh`, Bericht `pi_berichte/testbetrieb_2026-12-01_befund.md` | **BESTÄTIGT 01.12.2026**: über 20 Klötze (weiß, rot, blau) mit gemessener Farbe richtig ausgeschleust; Weg zum Ventil nach Zeit, da Impulstaster defekt |
+| Sortierbetrieb mit Impulstaster (Normalbetrieb) | Abnahmeszenario | **OFFEN** – Impulstaster liefert dauerhaft 9,17 V |
 | Dauertest + Fehlerfall | Abnahmeszenario | **OFFEN** – geplant 15.12.2026 und 05.01.2027 |
 
 ## 6. Abnahmekriterien (Projektauftrag) und Stand
 
 | Kriterium | Stand 01.12.2026 |
 |---|---|
-| Mehrere Sortierzyklen mit verschiedenen Farben | in Simulation erfüllt; an der Anlage OFFEN (08.12.) |
+| Mehrere Sortierzyklen mit verschiedenen Farben | an der Anlage im Testbetrieb erfüllt (01.12.2026, > 20 Zyklen); mit Impulstaster OFFEN |
 | Anzeige auf Peakboard | Board mit Testdaten erfüllt; mit echten Werten OFFEN |
 | Mindestens ein Fehlerfall | in Simulation erfüllt (2 Fehlerfälle); an der Anlage am 24.11. „Band blockiert“ korrekt erkannt |
 | Dokumentation befähigt ein anderes Team zum Starten | `DOKUMENTATION_Start_und_Reproduktion.md` (01.12.) – Probe durch ein fremdes Team OFFEN |
@@ -102,10 +107,11 @@ analog A2 statt GPIO 21), S09 (jetzt IN3/GPIO 21), S07 (Grenzen jetzt 1,48 V / 2
 | Punkt | Auswirkung | Maßnahme |
 |---|---|---|
 | Fehlerquittierung im Hardware-Modus fehlt (Entscheidung J7) | nach einer Störung muss das Programm neu gestartet werden | Entscheidung Taster/Laptop bis 08.12. (Hassan) |
-| Drehrichtung Band an Motor A nach Umklemmen | Band läuft evtl. falsch herum | beim ersten Start prüfen, `MOTOR_VORWAERTS` |
-| Impulse bis Ventil (5 / 15 / 26) aus dem Original-Programm | Werkstück wird evtl. zu früh/spät ausgeschleust | beim ersten Sortierlauf kalibrieren |
+| Impulstaster (A2) liefert dauerhaft 9,17 V | Normalbetrieb nicht möglich, Testbetrieb nach Zeit | Team Hardware prüft Anschluss; danach Impulse bis Ventil (5 / 15 / 26) kalibrieren |
+| Ventil-Zeiten im Testbetrieb hängen vom Bandtempo ab | Klotz wird zu früh/spät ausgestoßen | im Startprogramm Menü 12 nachstellen (wirkt sofort) |
+| Gelegentlich „Lichtschranke Auswurf nicht erreicht“ | Klotz hängt, Störung | Freifahren (Band kurz rückwärts) eingebaut; Mechanik prüfen |
 | Mehrere Stromausfälle am Pi, eine Datei war beschädigt | SD-Karte evtl. angegriffen | festes Netzteil, sauber herunterfahren, Sicherung der SD-Karte |
-| Netz am 24.11. geändert | Pi/Box unter alter Adresse nicht erreichbar | IP vor Ort ermitteln, Board-Datenquelle anpassen |
+| Netz/Router wechselt (192.168.0.x bzw. 192.168.1.x) | Pi/Box unter alter Adresse nicht erreichbar | Startprogramm findet den Pi selbst; Board-Datenquelle ggf. anpassen |
 | Arbeit an der Anlage nur dienstags 16–18 Uhr | wenig Puffer bis 02.02.2027 | ein Ersatz-Dienstag (26.01.2027) |
 
 ## 8. Sicherheitsregeln (für jede Prüfung)

@@ -5,7 +5,7 @@ Softwareleitung: Kubilay Gönüleglendiren · Auftraggeber: Prof. Kampker
 Repository: https://github.com/Fehmilay/sortieranlage-teamsoftware
 
 Mit dieser Anleitung kann ein neues Team die Sortierstrecke **ohne Hilfe von uns** in Betrieb nehmen, weiterentwickeln
-oder auf einer zweiten Anlage nachbauen. Kapitel 3–6 sind der Weg vom ausgeschalteten Gerät bis zum Sortieren.
+oder auf einer zweiten Anlage nachbauen. Kapitel 3–7 sind der Weg vom ausgeschalteten Gerät bis zum Sortieren.
 Kennzeichnung: **BESTÄTIGT** = gemessen/getestet · **VORSCHLAG** = noch nicht an der Anlage geprüft · **OFFEN** = unbekannt.
 
 ---
@@ -52,10 +52,11 @@ SORTIER_MQTT_PASS=<von Prof. Kampker>
 GitHub-Seite öffnen → grüner Knopf **„Code“** → **„Download ZIP“** → entpacken (Rechtsklick → „Alle extrahieren“).
 Alle weiteren Schritte laufen in diesem Ordner.
 
-## 3. Verkabelung (Pin-Belegung v2, BESTÄTIGT 01.12.2026)
+## 3. Verkabelung (BESTÄTIGT beim ersten Sortierbetrieb am 01.12.2026)
 
-Quelle: `quellen/GPIO-Schnittstellenuebersicht_v2_TeamHardware_2026-12-01.pdf`. Diese Belegung steht genauso in
-`sortieranlage/config.py` – **wer etwas umklemmt, ändert nur dort.**
+Quelle: `quellen/GPIO-Schnittstellenuebersicht_v2_TeamHardware_2026-12-01.pdf`, **an zwei Stellen an der Anlage korrigiert**:
+das Band hängt an **Motor B** (nicht A), und die Ventile **weiß und rot sind vertauscht** (weiß = OUT2, rot = OUT1).
+Diese Belegung steht in `sortieranlage/config.py` – **wer etwas umklemmt, ändert nur dort.**
 
 | Bauteil | fischertechnik | Klemme | Pi | Signal |
 |---|---|---|---|---|
@@ -63,20 +64,28 @@ Quelle: `quellen/GPIO-Schnittstellenuebersicht_v2_TeamHardware_2026-12-01.pdf`. 
 | Lichtschranke Auswurf | I3 | **IN3** | GPIO 21 | 1 = frei, 0 = Klotz |
 | Impulstaster Förderband | C1 | **A2** (analog) | I2C 0x48 | > 4,0 V = Impuls |
 | Farbsensor | I2 | **A1** (analog) | I2C 0x48 | weiß ≈ 1,00 V · rot ≈ 1,95 V · blau ≈ 2,55 V |
-| Förderband | M1 | Motor Driver HAT **MA1/MA2** | I2C 0x40 | PWM Kanal 0, Richtung Kanal 1/2 |
-| Ventil weiß / rot / blau | O5 / O6 / O7 | **OUT1 / OUT2 / OUT3** | GPIO 5 / 12 / 6 | 9 V geschaltet |
+| Förderband | M1 | Motor Driver HAT **MB1/MB2 (Motor B)** | I2C 0x40 | PWM Kanal 5, Richtung Kanal 3/4, `MOTOR_VORWAERTS = False` |
+| Ventil weiß | O5 | **OUT2** | GPIO 12 | 9 V geschaltet |
+| Ventil rot | O6 | **OUT1** | GPIO 5 | 9 V geschaltet |
+| Ventil blau | O7 | **OUT3** | GPIO 6 | 9 V geschaltet |
 | Kompressor | O8 | **RELAY** | GPIO 16 | Relais |
 
 IN1 bleibt frei. Lagerstellen I6–I8 sind nicht im Umfang.
 Platinen **nur bei ausgeschaltetem Pi** auf- oder abstecken.
 
-## 4. Einmalige Einrichtung
+## 4. Der einfachste Weg: `START_ANLAGE.exe`
+
+Doppelklick auf **`START_ANLAGE.exe`** im Projektordner (Ersatz: `START_ANLAGE.bat`) öffnet ein Menü, das alle folgenden Schritte
+erledigt: Pi finden, prüfen, Simulation, Sortieren, Eingänge ansehen, Ventil-Zeiten ändern, alles aus, Pi ausschalten.
+Anleitung für Einsteiger: `STARTEN_FUER_DUMMIES.md`. Die Kapitel 5–7 beschreiben, was das Menü im Hintergrund tut.
+
+## 5. Einmalige Einrichtung
 
 **Schritt 1 – Laptop ins Anlagennetz.** Mit dem WLAN „TP-Link_25F4“ verbinden. Pi einschalten und 1–2 Minuten warten.
 
 **Schritt 2 – Pi finden.** Doppelklick auf `piverbindungtest1.bat`. Das Programm sucht den Pi unter dem Namen `hsnrpi1`
 (sonst im Netz), prüft Ping, SSH (Port 22) und MQTT (Port 1883) und schreibt einen Bericht nach `pi_berichte\`.
-Die angezeigte IP-Adresse notieren (sie kann sich ändern, wenn der Router getauscht wird – seit 24.11.2026 Netz 192.168.0.x).
+Die angezeigte IP-Adresse notieren (sie kann sich ändern, wenn der Router getauscht wird – je nach Router 192.168.0.x oder 192.168.1.x; am 01.12.2026: 192.168.1.180).
 
 **Schritt 3 – SSH-Schlüssel (einmalig, ein Mensch tippt das Pi-Passwort).**
 ```
@@ -91,7 +100,7 @@ führt die Tests aus und holt einen Bericht. Das sudo-Passwort tippt ein Mensch 
 Erfolgreich, wenn am Ende „EINRICHTUNG OK“ steht. Nach einem Neustart des Pi ca. 1 Minute warten und
 `piverbindungtest2.bat` ausführen (prüft Dienst, Broker und Platinen 0x48/0x40).
 
-## 5. Prüfen, bevor sich etwas bewegt
+## 6. Prüfen, bevor sich etwas bewegt
 
 Auf dem Pi anmelden (`ssh admin@<IP des Pi>`), dann `cd ~/sortieranlage`.
 
@@ -113,16 +122,23 @@ Erst wenn alle Eingänge richtig reagieren, die Ausgänge einzeln prüfen – **
 
 Läuft das Band **falsch herum**: in `config.py` `MOTOR_VORWAERTS` umstellen (True ↔ False) und erneut testen.
 
-## 6. Betrieb
+## 7. Betrieb
 
 | Was | Befehl auf dem Pi (`cd ~/sortieranlage`) |
 |---|---|
 | Simulation (gefahrlos, kein Bewegen) | `python3 main.py` |
 | Simulation dauerhaft für das Peakboard | `python3 main.py --dauer --echtzeit` |
-| **Echtbetrieb an der Anlage** | `SORTIER_HARDWARE_FREIGEGEBEN=ja python3 main.py --modus hardware` |
+| **Sortieren – Testbetrieb (so lief es am 01.12.2026, über 20 Klötze sortiert)** | `bash start_testbetrieb.sh` |
+| Normalbetrieb mit Impulstaster (erst wenn der Taster repariert ist) | `SORTIER_HARDWARE_FREIGEGEBEN=ja python3 main.py --modus hardware` |
 | Beenden | `Strg + C` – alle Ausgänge gehen aus |
 | Mitlesen, was ans Peakboard geht | `mosquitto_sub -h localhost -u <Benutzer> -P <Passwort> -t 'sortieranlage/#' -v` |
 | Pi ausschalten | `sudo shutdown now` – **erst 9 V aus, dann den Pi herunterfahren, nicht einfach den Stecker ziehen** |
+
+**Testbetrieb (`start_testbetrieb.sh`):** Das Band läuft dauernd, der Farbsensor misst, an der Lichtschranke Auswurf geht der
+Kompressor an, und das Ventil der Farbe stößt nach einer festen **Zeit** (Datei `ventil_zeiten.txt`: weiß 3,9 s · rot 1,7 s ·
+blau 6,0 s). Der Impulstaster wird dabei ignoriert, weil er am 01.12. dauerhaft 9,17 V lieferte. Hängt ein Klotz, fährt das Band
+kurz rückwärts (nach 11 s und 13,5 s); Störungen werden nach 5 s automatisch quittiert. Bericht:
+`pi_berichte/testbetrieb_2026-12-01_befund.md`.
 
 Ohne `SORTIER_HARDWARE_FREIGEGEBEN=ja` verweigert das Programm das Schalten der Aktoren (Schutz vor versehentlichem Start).
 Nach einer Störung im Echtbetrieb das Programm beenden, den Klotz entnehmen und neu starten (eine Quittier-Taste ist noch
@@ -133,7 +149,7 @@ nicht umgesetzt).
 `--modus hardware` umstellen und `Environment=SORTIER_HARDWARE_FREIGEGEBEN=ja` ergänzen – erst wenn der Sortierlauf an der
 Anlage zuverlässig funktioniert.
 
-## 7. Peakboard
+## 8. Peakboard
 
 1. `peakboard/Sortieranlage_Board.pbmx` im Peakboard Designer öffnen.
 2. Datenquelle MQTT: Broker = **IP des Pi**, Port 1883, Benutzer/Passwort von Prof. Kampker.
@@ -143,14 +159,15 @@ Anlage zuverlässig funktioniert.
 Welche Werte gesendet werden: `peakboard/MQTT_Schnittstelle.md` (Format A: `sortieranlage/wert/zustand`, `zyklen`,
 `farbe_letzte`, `anzahl_weiss|rot|blau`, `fehler_aktiv`, `fehler_text`, `fehler_anzahl`, `modus`).
 
-## 8. Einstellen und Kalibrieren (`sortieranlage/config.py`)
+## 9. Einstellen und Kalibrieren (`sortieranlage/config.py`)
 
 | Einstellung | Bedeutung | Stand |
 |---|---|---|
 | `FARB_BEREICHE` | Farbgrenzen (normiert, Spannung / 10 V): weiß < 0,148 ≤ rot < 0,225 ≤ blau | BESTÄTIGT (Messung Team Hardware 01.12.) |
 | `IMPULS_SCHWELLE_V` | Spannung am Impulstaster, ab der ein Impuls zählt | 4,0 V, BESTÄTIGT |
-| `IMPULSE_BIS_VENTIL` | Impulse ab Lichtschranke Auswurf bis Ventil weiß/rot/blau | 5 / 15 / 26 aus dem Original-Programm, VORSCHLAG – beim ersten Sortierlauf prüfen |
-| `MOTOR_VORWAERTS`, `MOTOR_GESCHWINDIGKEIT` | Drehrichtung, Tempo des Bandes | Richtung an Motor A OFFEN, Tempo 100 % |
+| `ventil_zeiten.txt` (Testbetrieb) | Sekunden ab Lichtschranke Auswurf bis Ventil weiß/rot/blau – wird im laufenden Programm nachgelesen | 3,9 / 1,7 / 6,0 s, BESTÄTIGT 01.12. (Menü 12 im Startprogramm) |
+| `IMPULSE_BIS_VENTIL` | Impulse ab Lichtschranke Auswurf bis Ventil weiß/rot/blau (Normalbetrieb) | 5 / 15 / 26 aus dem Original-Programm, VORSCHLAG – erst mit repariertem Impulstaster prüfen |
+| `MOTOR_VORWAERTS`, `MOTOR_GESCHWINDIGKEIT` | Drehrichtung, Tempo des Bandes | Motor B, `False`, 100 % – BESTÄTIGT 01.12. |
 | `VENTIL_PULS_S`, `KOMPRESSOR_VORLAUF_S` | Ventil-Stoß, Druckaufbau | 0,5 s / 1,0 s (wie Original) |
 | `TIMEOUT_IMPULS_S` | so lange ohne Impuls = „Band blockiert“ | 2,0 s |
 | `HW_TAKT_S` | Abfrage-Takt an der Anlage | 2 ms (Impulse nicht verpassen) |
@@ -158,7 +175,7 @@ Welche Werte gesendet werden: `peakboard/MQTT_Schnittstelle.md` (Format A: `sort
 Wird der Klotz zu früh ausgeschleust: Impulse für diese Farbe erhöhen; zu spät: verringern. Nach jeder Änderung
 `python3 selbsttest.py` ausführen und die Datei mit `PI_EINRICHTEN.bat` erneut aufspielen.
 
-## 9. Fehlerbehebung (aus unserer Erfahrung)
+## 10. Fehlerbehebung (aus unserer Erfahrung)
 
 | Problem | Ursache | Lösung |
 |---|---|---|
@@ -172,7 +189,7 @@ Wird der Klotz zu früh ausgeschleust: Impulse für diese Farbe erhöhen; zu sp�
 | Farbe falsch / „unbekannte Farbe“ | Grenzen passen nicht zur Beleuchtung | Werte mit `io_monitor.py` messen, `FARB_BEREICHE` anpassen |
 | Peakboard zeigt nichts | falsche IP des Brokers im Board, Box im anderen Netz | IP des Pi im Board eintragen, Box im TP-Link-WLAN |
 
-## 10. Nachbau ohne Anlage (Weiterentwickeln am eigenen Rechner)
+## 11. Nachbau ohne Anlage (Weiterentwickeln am eigenen Rechner)
 
 Python 3 installieren, dann im Ordner `sortieranlage`:
 ```
@@ -183,7 +200,7 @@ python main.py --farben weiss,rot,blau --fehler band_blockiert --kein-mqtt
 Keine Zusatzpakete nötig (nur Python-Standardbibliothek). Neue Funktionen immer zuerst in `simulation.py`/`selbsttest.py`
 abbilden, dann an der Anlage testen.
 
-## 11. Aufbau des Programms
+## 12. Aufbau des Programms
 
 | Datei | Aufgabe |
 |---|---|
@@ -198,12 +215,13 @@ abbilden, dann an der Anlage testen.
 | `pi/` | Einrichtung auf dem Pi (Installationsskript, Dienst, Mosquitto-Einstellung) |
 | `laptop/` | SSH-Schlüssel, Einspielen, MQTT-Test vom Laptop |
 
-## 12. Offener Stand bei Übergabe (01.12.2026)
+## 13. Offener Stand bei Übergabe (01.12.2026)
 
-- Erster vollständiger Sortierlauf an der Anlage: geplant 08.12.2026.
-- Fehlerquittierung im Echtbetrieb (Taster oder Laptop) noch nicht umgesetzt.
-- Drehrichtung des Bandes an Motor A und Impulse bis zu den Ventilen noch an der Anlage zu bestätigen.
-- Aktuelle IP-Adressen von Pi und Peakboard Box im neuen Netz (192.168.0.x) noch zu ermitteln.
+- **Erster Sortierbetrieb geschafft (01.12.2026):** über 20 Klötze in allen drei Farben richtig sortiert – im Testbetrieb (Ventil nach Zeit).
+- Impulstaster (A2) liefert dauerhaft 9,17 V → Team Hardware prüft den Anschluss; danach Normalbetrieb mit Impulsen einstellen und testen.
+- Gelegentlich „Lichtschranke Auswurf nicht erreicht“ (Klotz hängt) – Freifahren hilft meist, Ursache an der Mechanik prüfen.
+- Fehlerquittierung im Normalbetrieb (Taster oder Laptop) noch nicht umgesetzt (Testbetrieb quittiert nach 5 s selbst).
+- Team Hardware informieren: Pin-Übersicht v2 korrigieren (Band Motor B, Ventile weiß/rot getauscht).
 
 Weitere Unterlagen: `README_QM.md` (Prüfnachweise, Schnittstellen), `peakboard/MQTT_Schnittstelle.md`,
 `Datenflussplan_V4_03-11-2026.pdf`, `Netzwerkplan_V2_03-11-2026.pdf`, `README.txt` (ausführlicher Ablauf Laptop ↔ Pi).

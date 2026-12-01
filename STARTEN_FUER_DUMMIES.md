@@ -98,8 +98,10 @@ Landet ein Klotz daneben: Menü **12** (Ventil-Zeiten ändern) – wirkt sofort 
 | „Auf diesem Laptop fehlt der Schlüssel“ | Menü **9** (Ersteinrichtung). |
 | „Platine … NICHT erkannt“ | Pi ausschalten (Menü 11), Platinen fest aufstecken, Pi wieder einschalten. Sonst Team Hardware. |
 | „Stromversorgung: WARNUNG“ | anderes, stärkeres Netzteil für den Pi (5 V / 3 A). |
-| Sofort „STÖRUNG: Band blockiert“ | der Impulstaster liefert nichts → Menü **6** ansehen oder Menü **4** benutzen. |
-| Klotz landet in der falschen Rutsche | Farbe oder Zeitpunkt muss eingestellt werden → `DOKUMENTATION_Start_und_Reproduktion.md`, Kapitel 8. |
+| Sofort „STÖRUNG: Band blockiert“ (Menü 4) | der Impulstaster liefert nichts → Menü **3** benutzen. |
+| Klotz wird zu früh / zu spät ausgestoßen | Menü **12**: Zeit für diese Farbe größer (zu früh) oder kleiner (zu spät) machen. |
+| Klotz landet in der Rutsche einer anderen Farbe | Farbe falsch gemessen → Menü **6** ansehen, `DOKUMENTATION_Start_und_Reproduktion.md`, Kapitel 9. |
+| „Lichtschranke Auswurf nicht erreicht“ | Klotz hängt auf dem Band → Klotz lösen; nach 5 s geht es von selbst weiter. |
 | Peakboard-Bildschirm zeigt nichts | Menü **7**: kommen Werte? Wenn ja, liegt es am Board (Adresse des Pi im Peakboard Designer eintragen). |
 
 Mehr Technik: `DOKUMENTATION_Start_und_Reproduktion.md` · Für Team QM: `README_QM.md`
