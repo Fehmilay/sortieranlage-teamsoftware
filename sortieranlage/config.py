@@ -116,7 +116,7 @@ IMPULS_ERSATZ_S = 0.1
 # BESTÄTIGT 01.12.2026 ~17:08 an der Anlage (Kubilay: „genau so festhalten“) – Band an Motor B, volle Geschwindigkeit,
 # Band läuft dauerhaft (SORTIER_DAUERLAUF=BAND). Ändert sich Band/Geschwindigkeit, neu einstellen.
 # Anpassbar ohne Code: SORTIER_ZEIT_BIS_VENTIL="weiss=3.9,rot=1.7,blau=6.8"
-ZEIT_BIS_VENTIL_S = {"weiss": 3.9, "rot": 1.7, "blau": 6.0}   # blau 6,8 -> 6,7 -> 6,5 -> 6,0 s (Kubilay, 01.12. ~17:20)
+ZEIT_BIS_VENTIL_S = {"weiss": 3.9, "rot": 1.7, "blau": 6.7}   # blau 6,8 -> 6,7 -> 6,5 -> 6,0 -> 6,5 -> 6,7 s (Kubilay, 01.12. ~17:37)
 for _p in os.environ.get("SORTIER_ZEIT_BIS_VENTIL", "").split(","):
     if "=" in _p:
         _f, _w = _p.split("=", 1)
@@ -212,12 +212,17 @@ def topics_setzen(basis):
         "fehler":       basis + "/fehler",
         "wert":         basis + "/wert/",      # + Name, z. B. sortieranlage/wert/zyklen = "12" (ohne JSON)
         "event":        basis + "/event",      # Ereignis wie im Kursbeispiel (Moodle-Folien „HSNR MQTT Raspberry Peakboard“)
+        "reset":        basis + "/befehl/reset",  # EINGANG: Peakboard-Knopf „Reset“ -> alle Zähler auf 0 (ohne retain senden)
     }
 
 
 topics_setzen(TOPIC_BASIS)
 
 LOGDATEI = os.environ.get("SORTIER_LOG", "log.txt")
+# Echtbetrieb: Zählerstand übersteht einen Neustart (nur Reset setzt auf 0) + Protokoll jedes Werkstücks (01.12.2026, Kubilay).
+_ORDNER = os.path.dirname(os.path.abspath(__file__))
+ZAEHLER_DATEI = os.environ.get("SORTIER_ZAEHLER", os.path.join(_ORDNER, "zaehler.json"))
+SORTIERLOG = os.environ.get("SORTIER_PROTOKOLL", os.path.join(_ORDNER, "sortierlog.csv"))
 
 
 def fehlende_kanaele():

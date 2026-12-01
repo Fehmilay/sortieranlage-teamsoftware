@@ -36,7 +36,30 @@ def argumente(argv=None):
     p.add_argument("--topic-basis", default=config.TOPIC_BASIS,
                    help="Anfang aller Topics (Standard: sortieranlage; für öffentliche Test-Broker eindeutig wählen)")
     p.add_argument("--debug", action="store_true")
+    p.add_argument("--zaehler-reset", action="store_true",
+                   help="Zähler (sortierte Klötze, Störungen) auf 0 setzen – auch im laufenden Programm (per MQTT) – und beenden")
+    p.add_argument("--ohne-speicher", action="store_true",
+                   help="Echtbetrieb: Zählerstand NICHT laden/speichern (jeder Start beginnt bei 0)")
     return p.parse_args(argv)
+
+
+def zaehler_reset(a):
+    """Gespeicherten Stand auf 0 setzen, laufendes Programm per MQTT benachrichtigen, Peakboard auf 0 setzen."""
+    from mqtt_client import MqttPublisher, PeakboardMelder
+    from zaehler import Zaehlerstand
+    config.topics_setzen(a.topic_basis)
+    stand = Zaehlerstand().zuruecksetzen()
+    log.info("Gespeicherter Zählerstand auf 0 gesetzt (%s)", config.ZAEHLER_DATEI)
+    if not a.kein_mqtt:
+        pub = MqttPublisher(a.mqtt_host, a.mqtt_port, client_id=config.MQTT_CLIENT_ID + "-reset")
+        pub.senden(config.TOPICS["reset"], "reset", retain=False)       # läuft die Steuerung, setzt sie sich selbst zurück
+        melder = PeakboardMelder(pub)
+        melder("zyklus", dict(stand, zustand=None, modus=config.MODUS))
+        melder("fehler", {"code": None, "text": "", "anzahl": 0})
+        time.sleep(1.0)
+        pub.trennen(3.0)
+        log.info("Reset per MQTT gesendet (%d Nachrichten)", pub.gesendet)
+    return 0
 
 
 def logging_einrichten(debug):
@@ -70,7 +93,12 @@ def starten(a):
         anlage = None
         ein, aus = HatEingaenge(), HatAusgaenge()
 
-    prozess = Sortierprozess(ein, aus, melde=melder)
+    speicher = None
+    if a.modus == "hardware" and not a.ohne_speicher:
+        from zaehler import Zaehlerstand
+        speicher = Zaehlerstand()
+    prozess = Sortierprozess(ein, aus, melde=melder, speicher=speicher)
+    pub.abonnieren(config.TOPICS["reset"])               # Reset-Knopf am Peakboard
     melder.startwerte(prozess.snapshot())
     return prozess, anlage, pub, aus
 
@@ -111,6 +139,9 @@ def lauf(a):
                         and jetzt - prozess.t_zustand > config.AUTO_QUITTIEREN_S):
                     log.info("Testbetrieb: Fehler automatisch quittiert")
                     prozess.quittieren(jetzt)
+            for topic, _text in pub.befehle():
+                if topic == config.TOPICS["reset"]:
+                    prozess.zaehler_reset()
             prozess.schritt(jetzt)
             pub.am_leben_halten()
     except KeyboardInterrupt:
@@ -125,6 +156,8 @@ def lauf(a):
 def main(argv=None):
     a = argumente(argv)
     logging_einrichten(a.debug)
+    if a.zaehler_reset:
+        return zaehler_reset(a)
     log.info("Start Modus=%s MQTT=%s", a.modus, "aus" if a.kein_mqtt else "%s:%d" % (a.mqtt_host, a.mqtt_port))
     try:
         prozess, anlage, pub = lauf(a)

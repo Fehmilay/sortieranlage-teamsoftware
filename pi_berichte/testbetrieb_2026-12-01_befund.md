@@ -13,7 +13,7 @@ Start: `cd ~/sortieranlage && bash start_testbetrieb.sh` (Beenden: Strg+C → al
 | Band-Betrieb | läuft die ganze Zeit (`SORTIER_DAUERLAUF=BAND`) | Kubilay |
 | Kompressor | AN erst an der 2. Lichtschranke (Auswurf, IN3), AUS nach dem Ventil | Kubilay |
 | Ventile | **weiß = OUT2, rot = OUT1** (getauscht), blau = OUT3 | Kubilay |
-| Zeit Lichtschranke Auswurf → Ventil | **weiß 3,9 s · rot 1,7 s · blau 6,0 s** (Endstand 17:20, gesichert) | schrittweise an der Anlage eingestellt (blau 6,8 → 6,7 → 6,5 → 6,0 s). Steht in `ventil_zeiten.txt` und wird **im laufenden Programm** nachgelesen – zum Nachstellen kein Neustart mehr nötig |
+| Zeit Lichtschranke Auswurf → Ventil | **weiß 3,9 s · rot 1,7 s · blau 6,7 s** (Stand 17:37; um 17:21 gesichert mit blau 6,0 s) | schrittweise an der Anlage eingestellt (blau 6,8 → 6,7 → 6,5 → 6,0 → 6,5 → 6,7 s). Steht in `ventil_zeiten.txt` und wird **im laufenden Programm** nachgelesen – zum Nachstellen kein Neustart mehr nötig |
 | Wartezeit bis Lichtschranke Auswurf | **16 s**, mit **Freifahren** (nach 11 s und 13,5 s je 0,5 s rückwärts) | neu ~17:15 – vorher 10 s, Fahrzeit meist 8,5–9,8 s → viele Fehlabbrüche |
 | Ventil-Puls | 0,5 s, Kompressor-Vorlauf mind. 1,0 s | config.py |
 | Lichtschranke Farbsensor | IN2 (GPIO 20), 1 = frei | funktioniert |

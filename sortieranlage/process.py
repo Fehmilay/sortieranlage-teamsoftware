@@ -22,15 +22,42 @@ def farbe_aus_wert(wert):
 
 
 class Sortierprozess:
-    def __init__(self, ein, aus, melde=lambda art, daten: None):
+    def __init__(self, ein, aus, melde=lambda art, daten: None, speicher=None):
+        """speicher: zaehler.Zaehlerstand (Echtbetrieb) – Zähler überstehen einen Neustart; None = immer ab 0."""
         self.ein, self.aus, self.melde = ein, aus, melde
+        self.speicher = speicher
         self.zustand = None
         self.zyklen = 0
         self.anzahl = {f: 0 for f in config.FARBEN}
         self.letzte_farbe = None
         self.fehler_anzahl = 0
         self.letzter_fehler = None
+        self.messwert = None
+        if speicher is not None:
+            stand = speicher.laden()
+            if stand:
+                self.zyklen, self.anzahl = stand["zyklen"], dict(stand["anzahl"])
+                self.fehler_anzahl, self.letzte_farbe = stand["fehler_anzahl"], stand["farbe_letzte"]
+                log.info("Zählerstand übernommen: %d sortiert %s, %d Störungen", self.zyklen, self.anzahl, self.fehler_anzahl)
         self._wechsel(BEREIT, 0.0)
+        if speicher is not None:
+            speicher.protokoll("start", self.snapshot())
+
+    def _sichern(self, ereignis, **kw):
+        if self.speicher is not None:
+            snap = self.snapshot()
+            self.speicher.speichern(snap)
+            self.speicher.protokoll(ereignis, snap, **kw)
+
+    def zaehler_reset(self):
+        """Alle Zähler auf 0 (Peakboard-Knopf / Startmenü). Ein laufendes Werkstück wird normal zu Ende sortiert."""
+        self.zyklen, self.fehler_anzahl, self.letzte_farbe = 0, 0, None
+        self.anzahl = {f: 0 for f in config.FARBEN}
+        log.info("Zähler auf 0 gesetzt (Reset)")
+        self._sichern("reset", text="Zähler auf 0 gesetzt")
+        self.melde("zyklus", self.snapshot())
+        if self.zustand != FEHLER:
+            self.melde("fehler", {"code": None, "text": "", "anzahl": 0})
 
     # --- Hilfen ---
     def _wechsel(self, neu, jetzt):
@@ -46,6 +73,8 @@ class Sortierprozess:
         self.letzter_fehler = {"code": code, "text": text, "zustand": self.zustand,
                                "zyklus": self.zyklen + 1}
         log.error("FEHLER %s: %s", code, text)
+        self._sichern("fehler", farbe=getattr(self, "farbe", None) if self.zustand != FOERDERN else None,
+                      messwert=self.messwert, code=code, text=text)
         self._wechsel(FEHLER, jetzt)
         self.melde("fehler", dict(self.letzter_fehler, anzahl=self.fehler_anzahl))
 
@@ -184,5 +213,6 @@ class Sortierprozess:
             self.anzahl[self.farbe] += 1
             self.letzte_farbe = self.farbe
             log.info("Zyklus %d fertig: %s", self.zyklen, self.farbe)
+            self._sichern("sortiert", farbe=self.farbe, messwert=self.messwert)
             self.melde("zyklus", self.snapshot())
             self._wechsel(BEREIT, jetzt)

@@ -83,6 +83,7 @@ analog A2 statt GPIO 21), S09 (jetzt IN3/GPIO 21), S07 (Grenzen jetzt 1,48 V / 2
 | Prüfung | Wie | Ergebnis |
 |---|---|---|
 | Selbsttest (Simulation) | `cd sortieranlage` · `python selbsttest.py` | **BESTANDEN** (01.12.2026): 3 Farben, 6 gemischt, Fehler „Band blockiert“, Fehler „unbekannte Farbe“, prellender Taster |
+| Zähler-Test (Zählerstand nach Neustart, Protokoll, Reset per MQTT) | `python zaehler_test.py` | **BESTANDEN** (01.12.2026); Reset zusätzlich über den echten Broker auf dem Pi geprüft |
 | Hardware-Ersatztest (Code ohne Hardware) | `python hardware_ersatztest.py` | **BESTANDEN** (01.12.2026, 20 Prüfpunkte inkl. Pin-Belegung v2, Aktorik-Sperre, Motorregister) |
 | Pi-Einrichtung | `PI_EINRICHTEN.bat`, Bericht in `pi_berichte/` | BESTÄTIGT 03.11.2026 |
 | MQTT mit Anmeldung | `laptop/mqtt_test_laptop.py` | BESTÄTIGT 03.11. und 10.11.2026 |

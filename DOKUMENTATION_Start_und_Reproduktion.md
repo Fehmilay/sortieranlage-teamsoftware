@@ -140,6 +140,12 @@ blau 6,0 s). Der Impulstaster wird dabei ignoriert, weil er am 01.12. dauerhaft 
 kurz rückwärts (nach 11 s und 13,5 s); Störungen werden nach 5 s automatisch quittiert. Bericht:
 `pi_berichte/testbetrieb_2026-12-01_befund.md`.
 
+**Zählerstand und Protokoll (Echtbetrieb):** Der Stand (sortiert gesamt, je Farbe, Störungen) wird nach jedem Klotz in
+`zaehler.json` gespeichert und beim nächsten Start geladen – nach einem Neustart wird **weitergezählt**. Jedes Ereignis
+steht zusätzlich in `sortierlog.csv` (Excel). Auf 0 setzen nur bewusst: `python3 main.py --zaehler-reset`, Startmenü Punkt 13
+oder Reset-Knopf am Peakboard (MQTT-Topic `sortieranlage/befehl/reset`, siehe `peakboard/MQTT_Schnittstelle.md`).
+Test ohne Anlage: `python3 zaehler_test.py`.
+
 Ohne `SORTIER_HARDWARE_FREIGEGEBEN=ja` verweigert das Programm das Schalten der Aktoren (Schutz vor versehentlichem Start).
 Nach einer Störung im Echtbetrieb das Programm beenden, den Klotz entnehmen und neu starten (eine Quittier-Taste ist noch
 nicht umgesetzt).

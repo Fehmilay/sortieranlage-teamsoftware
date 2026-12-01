@@ -39,6 +39,18 @@ Im Designer mit „Use data paths“ (z. B. `color`, `cycle_count`) auslesbar.
 Entscheidung im Team (J12): welches Format das Board nutzt. Empfehlung: **A** (am einfachsten). Der Topic-Anfang lässt sich mit
 einer Einstellung ändern, z. B. auf `hsnr/sortieranlage` wie in den Kursfolien (`main.py --topic-basis hsnr/sortieranlage`).
 
+### D) Zählerstand bleibt erhalten + Reset-Knopf (NEU 01.12.2026)
+- Im Echtbetrieb speichert der Pi den Zählerstand (`~/sortieranlage/zaehler.json`). Nach einem Neustart des Programms oder
+  des Pi zählt er **weiter** – das Board zeigt also nicht plötzlich wieder 0.
+- Jeder sortierte Klotz und jede Störung wird zusätzlich protokolliert: `~/sortieranlage/sortierlog.csv`
+  (Zeit; Ereignis; Zyklus; Farbe; Messwert in V; Fehlercode; Text; Zähler je Farbe; Störungen) – Startmenü Punkt 14 holt eine Kopie.
+- **Auf 0 setzen nur über Reset:** Nachricht an das Topic **`sortieranlage/befehl/reset`** (Inhalt egal, z. B. `reset`,
+  **ohne retain**). Das Programm setzt alle Zähler auf 0 und schickt die neuen Werte sofort ans Board.
+- **Reset-Knopf im Peakboard Designer:** Button einfügen → Ereignis „Tapped/Klick“ → Aktion **„MQTT: Nachricht veröffentlichen“**
+  (Building Block der MQTT-Datenquelle) → Topic `sortieranlage/befehl/reset`, Nachricht `reset`, Retain **aus**.
+  Am besten mit Rückfrage („Wirklich alle Zähler auf 0?“). Ohne Board-Knopf geht es auch über das Startmenü (Punkt 13) oder
+  auf dem Pi mit `python3 main.py --zaehler-reset`.
+
 ## Testdaten ohne Anlage
 `PEAKBOARD_TESTDATEN.bat` (Laptop mit Python): 1 = an der Anlage (Postamt auf dem Pi), 2 = zuhause (öffentliches Test-Postamt
 test.mosquitto.org bzw. broker.hivemq.com, Topic-Anfang `hsnr-sortieranlage-teamsoftware`, nur erfundene Daten). Alle paar Sekunden

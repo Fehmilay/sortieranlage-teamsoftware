@@ -7,6 +7,7 @@ Warteschlange und wird von Verbindungsproblemen nie aufgehalten (Steuerung und V
 """
 import json
 import logging
+import os
 import queue
 import select
 import socket
@@ -49,6 +50,9 @@ def _connect(client_id, keepalive, benutzer=None, passwort=None):
 class MqttPublisher:
     def __init__(self, host=config.MQTT_HOST, port=config.MQTT_PORT, client_id=config.MQTT_CLIENT_ID,
                  keepalive=30, aktiv=True, benutzer=None, passwort=None):
+        # Eindeutiger Name je Programm: zwei Clients mit gleichem Namen werfen sich am Broker gegenseitig raus
+        # (01.12.2026 beim Test bemerkt: Laptop-Testprogramm trennte die laufende Steuerung auf dem Pi).
+        client_id = "%s-%s-%d" % (client_id, socket.gethostname()[:10], os.getpid())
         self.host, self.port, self.client_id, self.keepalive = host, port, client_id, keepalive
         if benutzer is None:
             benutzer, passwort = config.mqtt_zugang()
@@ -59,6 +63,8 @@ class MqttPublisher:
         self.gesendet = 0
         self.verworfen = 0
         self._schlange = queue.Queue(maxsize=config.MQTT_PUFFER)
+        self._eingang = queue.Queue(maxsize=100)    # empfangene Befehle (z. B. Reset vom Peakboard)
+        self._abos, self._abo_gesendet, self._puffer, self._paket_id = [], set(), b"", 1
         self._stopp = threading.Event()
         self._thread = None
         if aktiv:
@@ -86,6 +92,20 @@ class MqttPublisher:
                 log.warning("MQTT-Warteschlange voll – Nachrichten werden verworfen (%d)", self.verworfen)
             return False
 
+    def abonnieren(self, topic):
+        """Topic für eingehende Befehle abonnieren (wird nach jeder Neuverbindung erneut angemeldet)."""
+        if topic not in self._abos:
+            self._abos.append(topic)
+
+    def befehle(self):
+        """Alle seit dem letzten Aufruf empfangenen Befehle als Liste [(topic, text)] – blockiert nie."""
+        neu = []
+        while True:
+            try:
+                neu.append(self._eingang.get_nowait())
+            except queue.Empty:
+                return neu
+
     def am_leben_halten(self):
         """Nur noch aus Kompatibilität: Keepalive erledigt der Hintergrund-Thread."""
 
@@ -106,6 +126,8 @@ class MqttPublisher:
                 raise ConnectionError("CONNACK abgelehnt: %r (Code 4 = Benutzer/Passwort falsch, Code 5 = Login nötig)" % antwort)
             self.sock = s
             self.t_gesendet = time.monotonic()
+            self._abo_gesendet, self._puffer = set(), b""
+            self._abos_senden()
             log.info("MQTT verbunden mit %s:%d (%s)", self.host, self.port,
                      "Benutzer " + self.benutzer if self.benutzer else "anonym")
             return True
@@ -124,12 +146,56 @@ class MqttPublisher:
                 pass
         self.sock = None
 
+    def _abos_senden(self):
+        for topic in self._abos:
+            if topic not in self._abo_gesendet:
+                self._paket_id = self._paket_id % 65535 + 1
+                self.sock.sendall(_paket(0x82, struct.pack("!H", self._paket_id) + _str(topic) + b"\x00"))  # SUBSCRIBE, QoS 0
+                self._abo_gesendet.add(topic)
+                log.info("MQTT abonniert: %s", topic)
+
+    def _empfangen(self, daten):
+        """Eingehende Pakete zerlegen; PUBLISH -> Befehls-Warteschlange (gespeicherte/retain-Nachrichten werden ignoriert)."""
+        self._puffer += daten
+        while len(self._puffer) >= 2:
+            b, laenge, faktor, i = self._puffer, 0, 1, 1
+            while True:
+                if i >= len(b):
+                    return                                   # Längenangabe noch unvollständig
+                byte = b[i]
+                laenge += (byte & 0x7F) * faktor
+                faktor *= 128
+                i += 1
+                if not byte & 0x80:
+                    break
+                if i > 4:
+                    self._puffer = b""
+                    return
+            if len(b) < i + laenge:
+                return                                       # Paket noch nicht vollständig
+            kopf, inhalt, self._puffer = b[0], b[i:i + laenge], b[i + laenge:]
+            if kopf >> 4 != 3 or len(inhalt) < 2:           # nur PUBLISH interessiert (PINGRESP, SUBACK ignorieren)
+                continue
+            tl = struct.unpack("!H", inhalt[:2])[0]
+            topic = inhalt[2:2 + tl].decode("utf-8", "replace")
+            nutz = inhalt[2 + tl + (2 if (kopf >> 1) & 3 else 0):].decode("utf-8", "replace")
+            if kopf & 0x01:
+                log.info("Gespeicherten Befehl auf %s ignoriert (retain) – Befehle nur ohne retain senden", topic)
+                continue
+            try:
+                self._eingang.put_nowait((topic, nutz))
+            except queue.Full:
+                pass
+
     def _pflegen(self):
-        """Eingehende Bytes (PINGRESP) verwerfen, Keepalive senden, Abbruch erkennen."""
+        """Eingehende Bytes auswerten (Befehle, PINGRESP), Abos anmelden, Keepalive senden, Abbruch erkennen."""
         try:
+            self._abos_senden()
             while select.select([self.sock], [], [], 0)[0]:
-                if not self.sock.recv(1024):
+                daten = self.sock.recv(4096)
+                if not daten:
                     raise ConnectionError("Broker hat die Verbindung geschlossen")
+                self._empfangen(daten)
             if time.monotonic() - self.t_gesendet > self.keepalive / 2:
                 self.sock.sendall(b"\xc0\x00")          # PINGREQ
                 self.t_gesendet = time.monotonic()

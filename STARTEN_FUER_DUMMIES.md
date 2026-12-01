@@ -70,7 +70,13 @@ Landet ein Klotz daneben: Menü **12** (Ventil-Zeiten ändern) – wirkt sofort 
 | 10 | **ALLES AUS** – Band, Ventile, Kompressor sofort aus | schaltet aus |
 | 11 | Pi ausschalten | nein |
 | 12 | Ventil-Zeiten ändern (Klotz landet daneben) | nein |
+| 13 | Zähler auf 0 setzen (RESET) | nein |
+| 14 | Sortierprotokoll ansehen (jeder Klotz, jede Störung – Kopie als Excel-Datei auf den Laptop) | nein |
 | 0 | Beenden | – |
+
+**Gut zu wissen:**
+- **Immer der neueste Stand:** Bevor etwas startet, vergleicht das Menü das Programm auf dem Laptop mit dem auf dem Pi und spielt Änderungen automatisch auf. Die am Pi eingestellten Ventil-Zeiten und der Zählerstand bleiben dabei erhalten.
+- **Zähler zählen weiter:** Nach einem Neustart (Programm oder Pi) zählt das Peakboard weiter und fängt nicht wieder bei 0 an. Auf 0 geht es nur mit **Reset**, entweder Menü **13** oder der Reset-Knopf am Peakboard, falls er im Board eingebaut ist.
 
 ## Ausschalten (in dieser Reihenfolge)
 1. `Strg` + `C` (falls noch etwas läuft) – oder Menü **10**.

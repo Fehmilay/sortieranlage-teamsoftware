@@ -126,7 +126,26 @@ function Sicherheits-Check {
     return (Ja-Abfrage "Alles geprueft?")
 }
 
+function Code-Abgleich {
+    # Immer den NEUESTEN Stand starten: Programmdateien (*.py, *.sh) vom Laptop mit dem Pi vergleichen und
+    # bei Unterschieden aufspielen. Laptop-Ordner = Hauptstand. Auf dem Pi eingestellte Ventil-Zeiten,
+    # Zaehlerstand und Protokoll bleiben dabei unberuehrt.
+    $quelle = Join-Path $Ordner "sortieranlage"
+    $lokal = @{}
+    Get-ChildItem $quelle -File | Where-Object { $_.Extension -in ".py", ".sh" } | ForEach-Object {
+        $lokal[$_.Name] = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower() }
+    $pi = @{}
+    $zeilen = "cd ~/sortieranlage 2>/dev/null && sha256sum *.py *.sh 2>/dev/null" |
+        & ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=8 -i $Key (Ssh-Ziel $script:Pi) "sed '1s/^\xEF\xBB\xBF//' | tr -d '\r' | bash -s"
+    foreach ($z in $zeilen) { if ($z -match '^([0-9a-f]{64})\s+\*?(.+)$') { $pi[$Matches[2].Trim()] = $Matches[1] } }
+    $anders = @($lokal.Keys | Where-Object { $pi[$_] -ne $lokal[$_] } | Sort-Object)
+    if ($anders.Count -eq 0) { Gut "Programm auf dem Pi ist auf dem neuesten Stand."; return $true }
+    Info "Neuer Stand auf dem Laptop ($($anders.Count) Datei(en): $(($anders | Select-Object -First 6) -join ', ')) - wird aufgespielt ..."
+    return (Code-Aufspielen)
+}
+
 function Lauf([string]$titel, [string]$cmd) {
+    if (-not (Code-Abgleich)) { Schlecht "Start abgebrochen - Programm konnte nicht aktualisiert werden."; return }
     Write-Host ""; Write-Host "  $titel - Stoppen mit Strg + C" -ForegroundColor Cyan; Write-Host ""
     Pi-Befehl "cd ~/sortieranlage && $ANDERE_STOPPEN; $cmd" -Interaktiv | Out-Null
     Write-Host ""; Write-Host "  Beendet." -ForegroundColor Cyan
@@ -137,13 +156,14 @@ function Code-Aufspielen {
     $bat = Join-Path $env:TEMP "sortieranlage_aufspielen.bat"
     $ziel = (Ssh-Ziel $script:Pi).Replace("%", "%%")       # %-Zeichen (IPv6-Adresse) in .bat verdoppeln
     $ssh = "ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=8 -i `"$Key`" $ziel"
-    $zeile = "tar -cf - --exclude=__pycache__ --exclude=*.pyc --exclude=*.csv --exclude=*log*.txt --exclude=ventil_zeiten.txt -C `"$quelle`" . | $ssh `"mkdir -p ~/sortieranlage && tar -xf - -C ~/sortieranlage && echo KOPIERT`""
+    $zeile = "tar -cf - --exclude=__pycache__ --exclude=*.pyc --exclude=*.csv --exclude=*log*.txt --exclude=ventil_zeiten.txt --exclude=zaehler.json --exclude=*.tmp -C `"$quelle`" . | $ssh `"mkdir -p ~/sortieranlage && tar -xf - -C ~/sortieranlage && echo KOPIERT`""
     [IO.File]::WriteAllLines($bat, @("@echo off", $zeile), (New-Object Text.ASCIIEncoding))
     $r = & cmd /c $bat
-    if ("$r" -match "KOPIERT") { Gut "Programm auf den Pi kopiert." } else { Schlecht "Kopieren fehlgeschlagen." "Verbindung pruefen, dann nochmal." ; return }
-    Info "Pruefe das Programm auf dem Pi (Selbsttest) ..."
-    $code = Pi-Befehl "cd ~/sortieranlage && python3 selbsttest.py > /dev/null 2>&1 && python3 hardware_ersatztest.py > /dev/null 2>&1 && echo TESTS_OK"
-    if ($code -eq 0) { Gut "Selbsttest und Ersatztest bestanden." } else { Schlecht "Ein Test ist durchgefallen." "Menue Punkt 5 zeigt die Einzelheiten." }
+    if ("$r" -match "KOPIERT") { Gut "Programm auf den Pi kopiert." } else { Schlecht "Kopieren fehlgeschlagen." "Verbindung pruefen, dann nochmal." ; return $false }
+    Info "Pruefe das Programm auf dem Pi (Tests) ..."
+    $code = Pi-Befehl "cd ~/sortieranlage && python3 selbsttest.py > /dev/null 2>&1 && python3 hardware_ersatztest.py > /dev/null 2>&1 && python3 zaehler_test.py > /dev/null 2>&1 && echo TESTS_OK"
+    if ($code -eq 0) { Gut "Alle Tests bestanden." } else { Schlecht "Ein Test ist durchgefallen." "Menue Punkt 5 zeigt die Einzelheiten." }
+    return $true
 }
 
 # ------------------------------------------------------------------------------------------ Menue
@@ -159,7 +179,7 @@ while ($true) {
     Write-Host "   2  Simulation starten            (nichts bewegt sich - Testdaten fuers Peakboard)"
     Write-Host "   3  SORTIEREN (Testbetrieb)       (so hat es am 01.12. funktioniert - EMPFOHLEN)" -ForegroundColor Yellow
     Write-Host "   4  Normalbetrieb mit Impulstaster (erst wenn der Impulstaster repariert ist)" -ForegroundColor Yellow
-    Write-Host "   5  Tests ausfuehren              (Selbsttest + Ersatztest, bewegt nichts)"
+    Write-Host "   5  Tests ausfuehren              (Selbst-, Ersatz- + Zaehlertest, bewegt nichts)"
     Write-Host "   6  Eingaenge live ansehen        (Lichtschranken, Taster, Farbsensor - bewegt nichts)"
     Write-Host "   7  Werte live ansehen            (was das Peakboard bekommt)"
     Write-Host "   8  Programm vom Laptop auf den Pi kopieren (nach Aenderungen)"
@@ -167,6 +187,8 @@ while ($true) {
     Write-Host "  10  ALLES AUS                     (Band, Ventile, Kompressor sofort aus)" -ForegroundColor Red
     Write-Host "  11  Pi ausschalten                (vorher 9 V ausschalten!)"
     Write-Host "  12  Ventil-Zeiten aendern         (Klotz landet vor/hinter der Rutsche)"
+    Write-Host "  13  Zaehler auf 0 setzen (RESET)  (Peakboard zaehlt sonst nach Neustart weiter)"
+    Write-Host "  14  Sortierprotokoll ansehen      (jeder Klotz + jede Stoerung, Kopie auf den Laptop)"
     Write-Host "   0  Beenden"
     Write-Host ""
     $w = (Read-Host "  Nummer eingeben und ENTER").Trim()
@@ -178,6 +200,21 @@ while ($true) {
                    Info "Band laeuft dauernd, Ventil nach Zeit (ventil_zeiten.txt), Fehler gehen nach 5 s selbst weg."
                    Lauf "SORTIEREN (TESTBETRIEB)" "bash start_testbetrieb.sh" }; Weiter }
         "4"  { if ((Pi-Pruefen) -and (Sicherheits-Check)) { Lauf "NORMALBETRIEB MIT IMPULSTASTER" "SORTIER_HARDWARE_FREIGEGEBEN=ja python3 main.py --modus hardware" }; Weiter }
+        "13" {
+                 if ((Pi-Pruefen) -and (Ja-Abfrage "Alle Zaehler (sortiert gesamt, je Farbe, Stoerungen) wirklich auf 0 setzen?")) {
+                     Pi-Befehl "cd ~/sortieranlage && python3 main.py --zaehler-reset 2>&1 | tail -2" | Out-Null
+                     Gut "Zaehler auf 0 gesetzt - auch im laufenden Programm und auf dem Peakboard."
+                 }
+                 Weiter }
+        "14" {
+                 if (Pi-Pruefen) {
+                     Write-Host ""; Write-Host "  Letzte Eintraege im Sortierprotokoll:" -ForegroundColor Cyan
+                     Pi-Befehl "cd ~/sortieranlage && if [ -f sortierlog.csv ]; then head -1 sortierlog.csv; tail -15 sortierlog.csv | grep -v '^zeit;'; echo; echo `$(grep -c ';sortiert;' sortierlog.csv) Kloetze sortiert, `$(grep -c ';fehler;' sortierlog.csv) Stoerungen im Protokoll; else echo 'Noch kein Protokoll (entsteht beim ersten Echtbetrieb).'; fi" | Out-Null
+                     $ziel = Join-Path $Ordner ("pi_berichte\sortierlog_" + (Get-Date -Format "yyyy-MM-dd_HHmm") + ".csv")
+                     $inhalt = & ssh -o BatchMode=yes -o ConnectTimeout=8 -i $Key (Ssh-Ziel $script:Pi) "cat ~/sortieranlage/sortierlog.csv 2>/dev/null"
+                     if ($inhalt) { [IO.File]::WriteAllLines($ziel, [string[]]$inhalt, (New-Object Text.UTF8Encoding $true)); Gut "Kopie auf dem Laptop: $ziel (mit Excel oeffnen)" }
+                 }
+                 Weiter }
         "12" {
                  if (Pi-Pruefen) {
                      Write-Host ""; Write-Host "  Aktuelle Zeiten (Sekunden von der 2. Lichtschranke bis zum Ventil):" -ForegroundColor Cyan
@@ -201,7 +238,7 @@ while ($true) {
                      }
                  }
                  Weiter }
-        "5"  { if (Pi-Pruefen) { Pi-Befehl "cd ~/sortieranlage && python3 selbsttest.py 2>/dev/null | tail -7; python3 hardware_ersatztest.py 2>/dev/null | tail -3" | Out-Null }; Weiter }
+        "5"  { if (Pi-Pruefen) { Pi-Befehl "cd ~/sortieranlage && python3 selbsttest.py 2>/dev/null | tail -7; python3 hardware_ersatztest.py 2>/dev/null | tail -1; python3 zaehler_test.py 2>/dev/null | tail -1" | Out-Null }; Weiter }
         "6"  { if (Pi-Pruefen) { Lauf "EINGAENGE LIVE (nur lesen)" "python3 io_monitor.py" }; Weiter }
         "7"  { if (Pi-Pruefen) { Write-Host ""; Write-Host "  WERTE FUERS PEAKBOARD - Stoppen mit Strg + C" -ForegroundColor Cyan
                                   Pi-Befehl "mosquitto_sub -h localhost -u `$(sed -n 1p ~/.sortieranlage_mqtt) -P `$(sed -n 2p ~/.sortieranlage_mqtt) -t 'sortieranlage/wert/#' -v" -Interaktiv | Out-Null }; Weiter }
