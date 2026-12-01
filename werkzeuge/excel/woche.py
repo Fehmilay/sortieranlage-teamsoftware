@@ -7,8 +7,7 @@ Jede Woche: neue Datei woche.py schreiben (alte als woche_kwNN.py aufheben), Dri
 WOCHE = "KW 45"
 STAND_DATUM = "Di 03.11.2026"
 BIS = "Dienstag 10.11.2026 (Regelmeeting)"
-ZIEL = ("Ziel bis Di 24.11.2026 – wenn alle ihre Aufgaben schaffen: Die Hardware ist übergeben, der Pi läuft stabil, Lichtschranken und Farbsensor liefern gültige Werte, "
-        "das Board läuft auf der Peakboard Box und Prof. Kampker hat den Ausgänge-Test freigegeben. Danach: Einspielen + Ausgänge-Test Di 24.11., erster Sortierlauf Di 01.12.")
+from ln_texte_2026_12_01 import ZIEL   # Stand 01.12.2026 (Ziel bis Di 08.12.)
 TODO_SHEET_URL = "https://docs.google.com/spreadsheets/d/1bXOgwx0ie3KiWtJpJybUZtEKyVMtDpv4ElG2MelW34Q"   # Wochen-Tabelle KW 45 im Drive
 M2_SHEET_URL = "https://docs.google.com/spreadsheets/d/1CkAuLsYbMlgV0vaOHOysGauLPtY4hvBKUIvdtVUoU7c"     # zweite Tabelle „M2-Abgaben“ (Risiken, Schnittstellenmatrix, Testkonzept, Doku, Entscheidungen)
 M2_REITER = {"Risiken", "Schnittstellenmatrix", "Testkonzept", "Doku-Gliederung", "Entscheidungen"}

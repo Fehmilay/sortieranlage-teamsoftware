@@ -99,6 +99,12 @@ Team-Ordner 1Y78I7ZrLTqD7yeOHkOy1qJUV80fm9HNn: oben „00 ★ START HIER“ (Doc
 - Drive-Upload: create_file akzeptiert jetzt Dateiverweise `base64Content = sha256:<hash>:<absoluter/pfad>` – kein base64 mehr abtippen (damit geht auch die große Wochen-Tabelle).
 - Moodle 10.11.: Löschen der 7 Dateien mit altem Namen wurde von der Rechteprüfung blockiert, nichts gespeichert. Ersatzdateien in `upload_2026-11-10\`. Nutzer muss löschen bestätigen oder Freigabe geben.
 
+## Stand 01.12.2026 (Mac-Sitzung)
+- Regelmeeting 01.12. = Lagebesprechung der Teamleitungen mit Prof. Kampker (Leistungsnachweise, Präsentation von Kampker – Inhalt liegt nur in Moodle, Sitzung abgelaufen, noch NICHT gelesen). Wunsch des Nutzers: LN stärker auf Leitung + Aufgabenverteilung an konkrete Personen; vor Ort wurde teils spontan nach Anwesenheit verteilt (so im LN vermerkt).
+- **LN komplett überarbeitet:** Texte in `werkzeuge/excel/ln_texte_2026_12_01.py`, angewendet mit `ln_ueberarbeiten.py` (Zeilen 8–25, Stunden unverändert; neu 23 = 24.11. Remote 1 h Meilensteinplan, 24 = 01.12. Krefeld 2 h, 25 = 01.12. Remote 1 h), Summe 27 h, Zeitraum „Sep.–Dez. 2026“. 17.11.-Krefeld-Text = Fassung nach dem Meeting (aus dem Drive-Doc vom 20.11.). ZIEL (Abgabe-Blatt) jetzt aus ln_texte (bis 08.12.).
+- 24.11. Regelmeeting (Krefeld) fehlt im LN – Verlauf unbekannt (Übergabe Hardware?), Nutzer fragen. Die Meilenstein-Live-Tabelle 1pfomliXThg73_QYRdTITWDcj_LgNUiOi3kCaQqL5yfU (24.11.) stammt vom Laptop; Laptop-Stand nach 17.11. ist NICHT auf GitHub.
+- Drive: LN-Doc 1Ieci37XOJzHsCfLFKBIwt4S4PHerN-zqUjCTs7d8zuM + PDF 1Zd9Cuv9o5yEoRAr_RXYJdsopzlZKM06Y in Ordner 04; 20.11.-Doc 1Gk-zo… in 99 ALT. Abgabe-Kopie `abgabe/Leistungsnachweis_gesamt_bis_01-12-2026.xlsx`. Nicht an Kampker geschickt (nur auf „senden“). Moodle offen (Anmeldung nötig).
+
 ## Wenn der Laptop mit dem Pi verbunden ist
 README.txt Abschnitt 2 folgen: erst `.\laptop\02_einspielen.ps1 -Schritt Pruefen`. Claude tippt keine Passwörter; ohne Schlüssel (Schritt 01) den Nutzer bitten. `-Installieren`/`-Autostart` nur nach Freigabe. Danach Bericht in `pi_berichte/` auswerten und Excel/Netzwerkplan aktualisieren.
 
