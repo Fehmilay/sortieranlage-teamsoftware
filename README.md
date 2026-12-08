@@ -9,6 +9,14 @@ Bildschirm anzeigt. Abnahme: **02.02.2027**.
 
 ---
 
+> ### ▶ Anlage heute selbst starten (ohne Kubilay)
+> 1. Grüner Knopf **„Code“ → „Download ZIP“** → entpacken (Windows-Laptop).
+> 2. Anleitung lesen: **[Starten für Dummies (PDF)](doku/Sortieranlage_Starten_fuer_Dummies_Stand_2026-12-01.pdf)** – 5 Schritte, alle Menüpunkte, Hilfe bei Problemen.
+> 3. Laptop ins WLAN **„TP-Link_25F4“** → Doppelklick auf **`START_ANLAGE.exe`** → `1` (prüfen) → `3` (sortieren, so lief es am 01.12.).
+> 4. Neuer Laptop? Einmalig Menü **9** (Ersteinrichtung) – dafür Pi-Passwort und MQTT-Zugang **persönlich** von Kubilay bzw. Prof. Kampker holen (nie in die Gruppe).
+>
+> Alles im Detail und zum Nachbauen: **[Start- und Nachbau-Doku (PDF)](doku/Sortieranlage_Start_und_Nachbau_Stand_2026-12-01.pdf)** · Für Team QM: **[README QM (PDF)](doku/README_QM_Team_Software_Stand_2026-12-01.pdf)** · Was am 01.12. lief: [Befund Testbetrieb](pi_berichte/testbetrieb_2026-12-01_befund.md)
+
 > ### 💬 Fragen zum Projekt? So bekommst du sofort eine Antwort
 > 1. Diesen Link kopieren: **https://github.com/Fehmilay/sortieranlage-teamsoftware**
 > 2. ChatGPT (oder Claude, Gemini …) öffnen, den Link einfügen und deine Frage dazuschreiben, z. B.
