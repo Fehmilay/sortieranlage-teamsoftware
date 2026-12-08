@@ -136,7 +136,7 @@ Läuft das Band **falsch herum**: in `config.py` `MOTOR_VORWAERTS` umstellen (Tr
 
 **Testbetrieb (`start_testbetrieb.sh`):** Das Band läuft dauernd, der Farbsensor misst, an der Lichtschranke Auswurf geht der
 Kompressor an, und das Ventil der Farbe stößt nach einer festen **Zeit** (Datei `ventil_zeiten.txt`: weiß 3,9 s · rot 1,7 s ·
-blau 6,0 s). Der Impulstaster wird dabei ignoriert, weil er am 01.12. dauerhaft 9,17 V lieferte. Hängt ein Klotz, fährt das Band
+blau 6,7 s). Der Impulstaster wird dabei ignoriert, weil er am 01.12. dauerhaft 9,17 V lieferte. Hängt ein Klotz, fährt das Band
 kurz rückwärts (nach 11 s und 13,5 s); Störungen werden nach 5 s automatisch quittiert. Bericht:
 `pi_berichte/testbetrieb_2026-12-01_befund.md`.
 
@@ -171,7 +171,7 @@ Welche Werte gesendet werden: `peakboard/MQTT_Schnittstelle.md` (Format A: `sort
 |---|---|---|
 | `FARB_BEREICHE` | Farbgrenzen (normiert, Spannung / 10 V): weiß < 0,148 ≤ rot < 0,225 ≤ blau | BESTÄTIGT (Messung Team Hardware 01.12.) |
 | `IMPULS_SCHWELLE_V` | Spannung am Impulstaster, ab der ein Impuls zählt | 4,0 V, BESTÄTIGT |
-| `ventil_zeiten.txt` (Testbetrieb) | Sekunden ab Lichtschranke Auswurf bis Ventil weiß/rot/blau – wird im laufenden Programm nachgelesen | 3,9 / 1,7 / 6,0 s, BESTÄTIGT 01.12. (Menü 12 im Startprogramm) |
+| `ventil_zeiten.txt` (Testbetrieb) | Sekunden ab Lichtschranke Auswurf bis Ventil weiß/rot/blau – wird im laufenden Programm nachgelesen | 3,9 / 1,7 / 6,7 s (Stand 01.12. 17:37), BESTÄTIGT 01.12. (Menü 12 im Startprogramm) |
 | `IMPULSE_BIS_VENTIL` | Impulse ab Lichtschranke Auswurf bis Ventil weiß/rot/blau (Normalbetrieb) | 5 / 15 / 26 aus dem Original-Programm, VORSCHLAG – erst mit repariertem Impulstaster prüfen |
 | `MOTOR_VORWAERTS`, `MOTOR_GESCHWINDIGKEIT` | Drehrichtung, Tempo des Bandes | Motor B, `False`, 100 % – BESTÄTIGT 01.12. |
 | `VENTIL_PULS_S`, `KOMPRESSOR_VORLAUF_S` | Ventil-Stoß, Druckaufbau | 0,5 s / 1,0 s (wie Original) |
